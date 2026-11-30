@@ -570,7 +570,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     </div>
     <div class="sep"></div>
     <div class="setrow" id="verRow" hidden>
-      <div><div class="t">App version</div><div class="d" id="verDesc"></div></div>
+      <div style="flex:1;min-width:0"><div class="t">App version</div><div class="d" id="verDesc"></div><div class="bar" id="verBar" style="margin-top:8px" hidden><i id="verFill"></i></div></div>
       <button class="link" id="verCheck">Check for updates</button>
     </div>
     <div class="setrow">
@@ -1507,23 +1507,35 @@ const MINE = (() => { try { const n = NAT ? Number(NAT.build()) : 0; return Numb
 const UPD_TEXT = 'Update takes under a minute. Your contacts and clips stay as they are.';
 let latestBuild = null, updDismissed = false, lastCheck = 0, dl = {phase:'idle', msg:'', pct:null}, dlT = null;
 const newerBuild = () => !!(MINE && latestBuild && latestBuild > MINE);
+const dlBusy = () => dl.phase === 'starting' || dl.phase === 'downloading' || dl.phase === 'waiting';
 function setDl(phase, msg, pct){ dl = {phase, msg: msg || '', pct: pct == null ? null : pct}; renderUpdate(); }
 function renderUpdate(){
   const show = newerBuild() && !updDismissed;
   $('#updCard').hidden = !show;
-  if (!show) return;
-  const p = dl.phase, busy = p === 'starting' || p === 'downloading' || p === 'waiting';
-  $('#updMsg').textContent = p === 'idle' ? UPD_TEXT : dl.msg;
-  $('#updBar').hidden = !busy;
-  $('#updFill').style.width = dl.pct == null ? (busy ? '8%' : '0') : dl.pct + '%';
-  $('#updBtns').hidden = busy;
-  $('#updLater').hidden = p === 'done';
-  $('#updGo').textContent = p === 'done' ? 'Open downloads' : p === 'failed' ? 'Try again' : 'Update now';
+  if (show){
+    const p = dl.phase, busy = dlBusy();
+    $('#updMsg').textContent = p === 'idle' ? UPD_TEXT : dl.msg;
+    $('#updBar').hidden = !busy;
+    $('#updFill').style.width = dl.pct == null ? (busy ? '8%' : '0') : dl.pct + '%';
+    $('#updBtns').hidden = busy;
+    $('#updLater').hidden = p === 'done';
+    $('#updGo').textContent = p === 'done' ? 'Install' : p === 'failed' ? 'Try again' : 'Update now';
+  }
+  renderVersion();
 }
+/* The Settings row is the update menu: it checks, downloads inside the app, shows progress and installs. */
 function renderVersion(){
   $('#verRow').hidden = !NAT;
   if (!NAT) return;
-  $('#verDesc').textContent = (MINE ? 'Build ' + MINE : 'Build unknown') + (newerBuild() ? ' · a newer build is ready' : '');
+  const p = dl.phase, busy = dlBusy(), btn = $('#verCheck');
+  let desc = (MINE ? 'Build ' + MINE : 'Build unknown');
+  if (newerBuild()) desc += ' · build ' + latestBuild + ' is ready';
+  if (p !== 'idle' && newerBuild()) desc = dl.msg;
+  $('#verDesc').textContent = desc;
+  $('#verBar').hidden = !busy;
+  $('#verFill').style.width = dl.pct == null ? (busy ? '8%' : '0') : dl.pct + '%';
+  btn.disabled = busy;
+  btn.textContent = busy ? 'Updating…' : p === 'done' ? 'Install' : p === 'failed' ? 'Try again' : newerBuild() ? 'Update now' : 'Check for updates';
 }
 async function checkUpdate(force){
   if (!NAT || !MINE) return false;
@@ -1534,21 +1546,27 @@ async function checkUpdate(force){
     if (!r.ok) return false;
     const m = /^\s*Build\s+(\d+)/.exec((await r.json()).body || '');
     if (m) latestBuild = Number(m[1]);
-    renderUpdate(); renderVersion();
+    renderUpdate();
     return true;
   } catch(e){ return false; }   // offline or rate limited: try again next time
 }
 function failText(reason){
   switch (reason){
     case 1006: return 'There is not enough space on the phone.';
-    case 1007: return 'The phone has no storage to save to.';
-    case 1001: case 1002: case 1004: case 1005: return 'The connection dropped.';
     case 404: return 'The file was not found online yet.';
-    default: return 'The phone could not finish the download.';
+    default: return 'The download could not finish. Check your connection.';
   }
 }
 function openBrowser(){ try { NAT.openUrl(APK_URL); } catch(e){ location.href = APK_URL; } }
+/* Opens Android's installer for the downloaded file. The first time, Android asks to allow installs from WhatsUp. */
+function installNow(){
+  let problem = '';
+  try { problem = String(NAT.installUpdate() || ''); } catch(e){ problem = 'Could not open the installer.'; }
+  if (problem) setDl('done', problem, 100);
+  else setDl('done', 'The installer is open. Tap Install there, and WhatsUp restarts on the new version.', 100);
+}
 async function startUpdate(){
+  if (dlBusy()) return;
   clearInterval(dlT);
   setDl('starting', 'Starting the download…');
   let id = -1;
@@ -1561,11 +1579,9 @@ async function startUpdate(){
     let st; try { st = JSON.parse(NAT.downloadStatus(id)); } catch(e){ return; }
     if (st.status === 'success'){
       clearInterval(dlT);
-      setDl('done', 'Downloaded. Tap the “WhatsUp update” notification to install it, or tap Open downloads.', 100);
+      setDl('done', 'Downloaded. The installer opens by itself. If it does not, tap Install.', 100);   // the app starts the installer when the file is ready
     } else if (st.status === 'failed' || (st.status === 'unknown' && ++unknowns > 3)){
       fail(failText(st.reason));
-    } else if (st.status === 'paused' || st.status === 'pending'){
-      setDl('waiting', 'Waiting for a connection…');
     } else if (st.status === 'running'){
       if ((st.downloaded || 0) !== lastBytes){ lastBytes = st.downloaded || 0; lastMoved = Date.now(); }
       else if (Date.now() - lastMoved > 30000){ fail('The download got stuck.'); return; }
@@ -1573,17 +1589,19 @@ async function startUpdate(){
       setDl('downloading', pct == null ? 'Downloading…' : `Downloading… ${pct}%`, pct);
     }
     if (Date.now() - began > 15 * 60 * 1000) fail('This is taking too long.');
-  }, 1000);
+  }, 700);
 }
 $('#updLater').onclick = () => { updDismissed = true; renderUpdate(); };
-$('#updGo').onclick = () => { if (dl.phase === 'done'){ try { NAT.openDownloads(); } catch(e){ openBrowser(); } } else startUpdate(); };
+$('#updGo').onclick = () => { if (dl.phase === 'done') installNow(); else startUpdate(); };
 $('#verCheck').onclick = async () => {
+  if (dl.phase === 'done'){ installNow(); return; }
+  if (newerBuild()){ updDismissed = false; startUpdate(); return; }
   $('#verCheck').disabled = true; $('#verDesc').textContent = 'Checking…';
   const ok = await checkUpdate(true);
   $('#verCheck').disabled = false; renderVersion();
   if (!ok) toast("Couldn't check right now. Are you online?");
-  else if (newerBuild()){ updDismissed = false; renderHome(); show('home'); }
-  else { toast("You're up to date"); }
+  else if (newerBuild()){ updDismissed = false; renderUpdate(); toast('A new version is ready. Tap Update now.'); }
+  else toast("You're up to date");
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
 

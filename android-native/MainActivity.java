@@ -1,16 +1,15 @@
 package com.sabahatfaizan.tutorcall;
 
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
-import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -18,6 +17,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -25,6 +25,11 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -32,8 +37,10 @@ import com.getcapacitor.BridgeActivity;
 // Normal screens keep Android's own status and navigation bars (the page is padded so nothing hides behind them);
 // calls go full-screen with the screen kept on. The page switches between the two through "TCNative.bars".
 // Also gives the page a small "TCNative" helper for app updates: its build number, downloading the newest APK
-// from this repo's latest-apk release, and opening the browser or the Downloads app. The phone's Back button is
-// handed to the page first, so it steps back through screens instead of closing the app.
+// from this repo's latest-apk release inside the app (no Downloads app, no notification), and opening Android's
+// installer for it straight away. Each new download first deletes every older update file, and the app clears
+// leftovers when it starts. The phone's Back button is handed to the page first, so it steps back through screens
+// instead of closing the app.
 public class MainActivity extends BridgeActivity {
     private static final String APK_PREFIX = "https://github.com/sabahatfaizan/tutor-call/releases/download/latest-apk/";
 
@@ -110,27 +117,136 @@ public class MainActivity extends BridgeActivity {
         if (content != null) ViewCompat.requestApplyInsets(content);
     }
 
-    // Removes update files left from earlier builds once they are installed.
+    // Update files live in the app's private cache, not in Downloads. Always at most one is kept.
+    private static long dlId = 0;
+    private static String dlStatus = "unknown"; // running, success or failed
+    private static long dlDownloaded = 0;
+    private static long dlTotal = -1;
+    private static int dlReason = 0;
+    private static File dlFile = null;
+
+    private File updatesDir() {
+        File dir = new File(getCacheDir(), "updates");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        return dir;
+    }
+
+    // Removes update files left from earlier builds once they are installed (and any half-finished ones).
     private void cleanOldApks() {
         try {
-            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            if (dir == null) return;
-            File[] files = dir.listFiles();
-            if (files == null) return;
             int mine = new Updater().build();
-            for (File f : files) {
-                String n = f.getName();
-                if (n.startsWith("whatsup-") && n.endsWith(".apk")) {
-                    try {
-                        int v = Integer.parseInt(n.substring(8, n.length() - 4));
-                        if (v <= mine) f.delete();
-                    } catch (NumberFormatException ignored) {
-                        f.delete();
+            File[] dirs = new File[] { updatesDir(), getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) };
+            for (File dir : dirs) {
+                if (dir == null) continue;
+                File[] files = dir.listFiles();
+                if (files == null) continue;
+                for (File f : files) {
+                    String n = f.getName();
+                    if (n.endsWith(".part")) { f.delete(); continue; }
+                    if (n.startsWith("whatsup-") && n.endsWith(".apk")) {
+                        try {
+                            int v = Integer.parseInt(n.substring(8, n.length() - 4));
+                            if (v <= mine) f.delete();
+                        } catch (NumberFormatException ignored) {
+                            f.delete();
+                        }
                     }
                 }
             }
         } catch (Exception ignored) {
         }
+    }
+
+    // Opens Android's installer for the finished file. Returns null when it opened, or a short message for the
+    // page to show. If the app is not yet allowed to install apps, the phone's page for that opens instead.
+    private String launchInstaller(File apk) {
+        try {
+            if (apk == null || !apk.exists()) return "The downloaded file is missing. Download it again.";
+            final Intent intent;
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(intent); } catch (Exception ignored) { } } });
+                return "Allow WhatsUp to install apps in the page that opened, then come back and tap Install.";
+            }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
+            intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(intent); } catch (Exception ignored) { } } });
+            return null;
+        } catch (Exception e) {
+            return "Android could not open the installer (" + e.getClass().getSimpleName() + ").";
+        }
+    }
+
+    private void runDownload(final long id, final String url, final File target) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                int reason = 0;
+                for (int attempt = 1; attempt <= 3 && !ok; attempt++) {
+                    HttpURLConnection conn = null;
+                    File part = new File(target.getPath() + ".part");
+                    try {
+                        synchronized (MainActivity.class) {
+                            if (dlId != id) return; // a newer download replaced this one
+                            dlDownloaded = 0;
+                            dlTotal = -1;
+                        }
+                        conn = (HttpURLConnection) new URL(url).openConnection();
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(20000);
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setRequestProperty("User-Agent", "WhatsUpApp");
+                        int code = conn.getResponseCode();
+                        if (code != 200) { reason = code; throw new IOException("HTTP " + code); }
+                        long total = conn.getContentLengthLong();
+                        synchronized (MainActivity.class) { if (dlId == id) dlTotal = total; }
+                        InputStream in = conn.getInputStream();
+                        FileOutputStream out = new FileOutputStream(part);
+                        try {
+                            byte[] buf = new byte[32 * 1024];
+                            long got = 0;
+                            int n;
+                            while ((n = in.read(buf)) != -1) {
+                                out.write(buf, 0, n);
+                                got += n;
+                                synchronized (MainActivity.class) {
+                                    if (dlId != id) return;
+                                    dlDownloaded = got;
+                                }
+                            }
+                            if (total > 0 && got != total) throw new IOException("Short file");
+                        } finally {
+                            try { out.close(); } catch (Exception ignored) { }
+                            try { in.close(); } catch (Exception ignored) { }
+                        }
+                        if (target.exists()) { //noinspection ResultOfMethodCallIgnored
+                            target.delete();
+                        }
+                        if (!part.renameTo(target)) throw new IOException("Could not save the file");
+                        ok = true;
+                    } catch (Exception e) {
+                        if (reason == 0) reason = (e instanceof java.io.FileNotFoundException || String.valueOf(e.getMessage()).contains("ENOSPC")) ? 1006 : -1;
+                        //noinspection ResultOfMethodCallIgnored
+                        part.delete();
+                        try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                }
+                synchronized (MainActivity.class) {
+                    if (dlId != id) return;
+                    dlStatus = ok ? "success" : "failed";
+                    dlReason = ok ? 0 : reason;
+                    if (ok) dlFile = target;
+                }
+                if (ok) launchInstaller(target);   // straight into Android's installer, no Downloads app
+            }
+        }).start();
     }
 
     private class Updater {
@@ -147,25 +263,31 @@ public class MainActivity extends BridgeActivity {
         }
 
         // Returns the download id, or -1 when it could not start. Only this repo's release files are allowed.
+        // Every older update file is deleted first, so the new one replaces them.
         @JavascriptInterface
         public long startDownload(String url, String name) {
             try {
                 if (url == null || !url.startsWith(APK_PREFIX)) return -1;
                 String safe = name == null ? "whatsup-update.apk" : name.replaceAll("[^A-Za-z0-9._-]", "_");
                 if (!safe.endsWith(".apk")) safe = safe + ".apk";
-                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-                if (dir != null) {
-                    File old = new File(dir, safe);
-                    if (old.exists()) old.delete();
+                File dir = updatesDir();
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
                 }
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setTitle("WhatsUp update");
-                req.setDescription("Downloading the new version");
-                req.setMimeType("application/vnd.android.package-archive");
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, safe);
-                return dm.enqueue(req);
+                File target = new File(dir, safe);
+                long id = System.currentTimeMillis();
+                synchronized (MainActivity.class) {
+                    dlId = id;
+                    dlStatus = "running";
+                    dlDownloaded = 0;
+                    dlTotal = -1;
+                    dlReason = 0;
+                    dlFile = null;
+                }
+                runDownload(id, url, target);
+                return id;
             } catch (Exception e) {
                 return -1;
             }
@@ -173,39 +295,20 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public String downloadStatus(long id) {
-            Cursor c = null;
-            try {
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                c = dm.query(new DownloadManager.Query().setFilterById(id));
-                if (c == null || !c.moveToFirst()) return "{\"status\":\"unknown\"}";
-                int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                long got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                int reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
-                String s;
-                if (st == DownloadManager.STATUS_SUCCESSFUL) s = "success";
-                else if (st == DownloadManager.STATUS_FAILED) s = "failed";
-                else if (st == DownloadManager.STATUS_PAUSED) s = "paused";
-                else if (st == DownloadManager.STATUS_PENDING) s = "pending";
-                else if (st == DownloadManager.STATUS_RUNNING) s = "running";
-                else s = "unknown";
-                return "{\"status\":\"" + s + "\",\"downloaded\":" + got + ",\"total\":" + total + ",\"reason\":" + reason + "}";
-            } catch (Exception e) {
-                return "{\"status\":\"unknown\"}";
-            } finally {
-                if (c != null) c.close();
+            synchronized (MainActivity.class) {
+                if (id != dlId) return "{\"status\":\"unknown\"}";
+                return "{\"status\":\"" + dlStatus + "\",\"downloaded\":" + dlDownloaded + ",\"total\":" + dlTotal + ",\"reason\":" + dlReason + "}";
             }
         }
 
-        // The phone's Downloads app, where tapping the finished APK installs it.
+        // Opens the installer for the update that was downloaded last. Returns "" when it opened, else a message.
         @JavascriptInterface
-        public void openDownloads() {
-            try {
-                Intent i = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-            } catch (Exception ignored) {
-            }
+        public String installUpdate() {
+            File apk;
+            synchronized (MainActivity.class) { apk = "success".equals(dlStatus) ? dlFile : null; }
+            if (apk == null) return "The update is not downloaded yet.";
+            String problem = launchInstaller(apk);
+            return problem == null ? "" : problem;
         }
 
         // Fallback: let the phone's browser download the APK. https links only.
