@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>What's Up</title>
+<title>WhatsUp</title>
 <style>
 /* Layout: one full-screen "screen" at a time. App pages follow the phone's light/dark theme like a messenger;
    ringing and in-call screens are always dark. */
@@ -341,7 +341,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 <!-- HOME -->
 <section id="home" class="screen">
   <header class="appbar" id="homeBar">
-    <h1 id="homeTitle" class="big">What’s Up</h1>
+    <h1 id="homeTitle" class="big">WhatsUp</h1>
     <button class="iconbtn rp" id="hCam" aria-label="Camera"><svg class="ic"><use href="#i-camera"/></svg></button>
     <button class="iconbtn rp" id="hSearch" aria-label="Search" hidden><svg class="ic"><use href="#i-search"/></svg></button>
     <button class="iconbtn rp" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
@@ -721,7 +721,7 @@ function sortedByRecent(){
 }
 /* ---------- home: bottom tabs. Only Calls does anything; Chats, Updates and Communities are for show. ---------- */
 const TABS = ['chats', 'updates', 'communities', 'calls'];
-const TITLES = {chats: 'What’s Up', updates: 'Updates', communities: 'Communities', calls: 'Calls'};
+const TITLES = {chats: 'WhatsUp', updates: 'Updates', communities: 'Communities', calls: 'Calls'};
 const FAB = {chats: 'i-newchat', updates: 'i-camera', communities: null, calls: 'i-calladd'};
 let tab = 'chats';
 const DUMMY_CHATS = [
@@ -1302,7 +1302,7 @@ async function startUpdate(){
     let st; try { st = JSON.parse(NAT.downloadStatus(id)); } catch(e){ return; }
     if (st.status === 'success'){
       clearInterval(dlT);
-      setDl('done', 'Downloaded. Tap the “What’s Up update” notification to install it, or tap Open downloads.', 100);
+      setDl('done', 'Downloaded. Tap the “WhatsUp update” notification to install it, or tap Open downloads.', 100);
     } else if (st.status === 'failed' || (st.status === 'unknown' && ++unknowns > 3)){
       fail(failText(st.reason));
     } else if (st.status === 'paused' || st.status === 'pending'){

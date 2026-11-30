@@ -92,7 +92,7 @@ public class MainActivity extends BridgeActivity {
                 }
                 DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setTitle("What's Up update");
+                req.setTitle("WhatsUp update");
                 req.setDescription("Downloading the new version");
                 req.setMimeType("application/vnd.android.package-archive");
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);

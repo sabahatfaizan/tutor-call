@@ -41,7 +41,7 @@ jobs:
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.sabahatfaizan.tutorcall",
-            "appName": "What's Up",
+            "appName": "WhatsUp",
             "webDir": "www",
             "backgroundColor": "#000000"
           }
