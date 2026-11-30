@@ -3,69 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0b141a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b141a" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Video Call</title>
 <style>
-/* Layout: full-screen stacked "screens", only one visible at a time. Call UI mimics a messenger video call. */
+/* Layout: one full-screen "screen" at a time. App pages follow the phone's light/dark theme like a messenger;
+   ringing and in-call screens are always dark. */
 :root{
-  --bg:#0b141a; --panel:#111b21; --panel2:#1f2c34; --line:#2a3942;
-  --fg:#e9edef; --muted:#8696a0; --green:#00a884; --red:#ea0038;
+  --bg:#ffffff; --bar:#ffffff; --fg:#111b21; --muted:#667781; --line:#e9edef; --soft:#f0f2f5;
+  --title:#1daa61; --green:#1daa61; --green-ink:#ffffff; --red:#ea0038; --press:#0000000d;
+  --avatar:#dfe5e7; --avatar-ink:#ffffff; --sheet:#ffffff; --input:#f0f2f5;
   --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  color-scheme:dark;
 }
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b141a; --bar:#0b141a; --fg:#e9edef; --muted:#8696a0; --line:#222d34; --soft:#1f2c34;
+  --title:#e9edef; --green:#21c063; --green-ink:#0b141a; --press:#ffffff12;
+  --avatar:#6a7175; --avatar-ink:#cfd4d6; --sheet:#1f2c34; --input:#2a3942; color-scheme:dark;
+}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;
   -webkit-user-select:none;user-select:none;overscroll-behavior:none}
 [hidden]{display:none!important}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input,select{font:inherit;-webkit-user-select:text;user-select:text}
 svg{display:block}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.ic{width:24px;height:24px;fill:currentColor}
+button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visible,.row:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
-/* ---------- Setup (only you see this) ---------- */
-#setup{overflow-y:auto;-webkit-user-select:auto;user-select:auto;
-  padding:calc(env(safe-area-inset-top,0px) + 20px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(16px,env(safe-area-inset-left,0px))}
-.wrap{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-.head h1{font-size:22px;margin:0 0 4px}
-.head p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
-.row{display:flex;gap:12px;align-items:center}
-label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
-input[type=text],select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
-.avatar{border-radius:50%;background:#5b6b75 center/cover no-repeat;display:grid;place-items:center;font-weight:600;color:#fff;flex:none;overflow:hidden}
-#setAvatar{width:64px;height:64px;font-size:24px}
-.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
-.btn.primary{background:var(--green);border-color:var(--green);color:#04261d;font-weight:700;padding:15px;font-size:17px;border-radius:12px}
-.btn.primary:disabled{opacity:.4}
-.btn.small{padding:7px 10px;font-size:13px}
-.btn.danger{color:#ff6b81}
-.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel2);padding:4px;border-radius:10px}
-.seg button{padding:9px 6px;border-radius:7px;font-size:14px;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--line);color:var(--fg);font-weight:600}
-.hint{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
-#clipList{display:flex;flex-direction:column;gap:8px}
-.clip{display:grid;grid-template-columns:72px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px}
-.clip video{width:72px;height:54px;object-fit:cover;border-radius:6px;background:#000}
-.clip .nm{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.clip .dur{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.clip .acts{display:flex;gap:6px}
-.empty{color:var(--muted);font-size:14px;text-align:center;padding:14px;border:1px dashed var(--line);border-radius:10px}
-.count{font-variant-numeric:tabular-nums;color:var(--fg)}
+/* ---------- app bar ---------- */
+.appbar{display:flex;align-items:center;gap:8px;min-height:60px;background:var(--bar);
+  padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));flex:none}
+.appbar h1{font-size:23px;font-weight:600;margin:0;flex:1;color:var(--title);letter-spacing:-.01em}
+.appbar h2{font-size:20px;font-weight:500;margin:0;flex:1}
+.appbar.sub{padding-left:max(4px,env(safe-area-inset-left,0px))}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--fg)}
+.iconbtn:active{background:var(--press)}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+#home .scroll{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
+.section{font-size:16px;font-weight:600;padding:14px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
 
-/* ---------- Idle ---------- */
-#idle{background:#000;align-items:center;justify-content:center}
-#idleClock{font-size:64px;font-weight:200;color:#ffffff22;font-variant-numeric:tabular-nums}
+/* ---------- avatar ---------- */
+.av{border-radius:50%;background:var(--avatar) center/cover no-repeat;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--avatar-ink)}
+.av svg{width:100%;height:100%}
 
-/* ---------- Incoming / outgoing ---------- */
+/* ---------- contact rows ---------- */
+.row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+  padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.row:active{background:var(--press)}
+.row .av{width:52px;height:52px}
+.row .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row .nm{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+.row .sub svg{width:16px;height:16px;flex:none}
+.row .end{color:var(--green);width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.row .end:active{background:var(--press)}
+.arrow-out,.arrow-in{fill:var(--green)} .arrow-missed{fill:var(--red)}
+.empty{padding:48px 32px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5;display:flex;flex-direction:column;align-items:center;gap:16px}
+.empty .av{width:96px;height:96px}
+.pill{background:var(--green);color:var(--green-ink);font-weight:600;padding:11px 20px;border-radius:24px;font-size:15px}
+.fab{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 20px);
+  width:56px;height:56px;border-radius:16px;background:var(--green);color:var(--green-ink);display:grid;place-items:center;box-shadow:0 3px 10px #0003}
+
+/* ---------- menu ---------- */
+.menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;
+  background:var(--sheet);border-radius:12px;box-shadow:0 6px 24px #0004;min-width:200px;padding:6px 0}
+.menu button{display:block;width:100%;text-align:left;padding:13px 20px;font-size:16px}
+.menu button:active{background:var(--press)}
+.scrim{position:absolute;inset:0;z-index:19}
+
+/* ---------- contact sheet ---------- */
+.sheetwrap{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--sheet);width:100%;max-width:520px;border-radius:22px 22px 0 0;
+  padding:10px max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 22px) max(20px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;align-items:center;gap:6px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin-bottom:12px}
+.sheet .av{width:110px;height:110px;margin-bottom:6px}
+.sheet .nm{font-size:22px;font-weight:500;text-align:center}
+.sheet .meta{font-size:14px;color:var(--muted);margin-bottom:14px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.act{border:1px solid var(--line);border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:var(--fg)}
+.act svg{fill:var(--green);width:26px;height:26px}
+.act:active{background:var(--press)}
+.later{width:100%;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.later .lbl{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 14px;border-radius:18px;background:var(--soft);font-size:14px}
+.chip:active{background:var(--line)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);background:#323739;color:#fff;
+  padding:10px 16px;border-radius:20px;font-size:14px;z-index:40;max-width:calc(100% - 32px);text-align:center}
+
+/* ---------- edit screens ---------- */
+.form{display:flex;flex-direction:column;gap:22px;padding:18px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));max-width:560px;width:100%;margin:0 auto}
+.photo{display:flex;flex-direction:column;align-items:center;gap:10px}
+.photo .av{width:120px;height:120px}
+.photo .links{display:flex;gap:18px}
+.link{color:var(--green);font-weight:600;font-size:15px;padding:6px 2px;cursor:pointer}
+.link.danger{color:var(--red)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>span{font-size:13px;color:var(--muted)}
+.field input[type=text],.field select,.field input[type=password]{width:100%;background:var(--input);border:0;border-bottom:2px solid var(--green);color:var(--fg);border-radius:8px 8px 0 0;padding:12px;font-size:17px}
+.group{display:flex;flex-direction:column;gap:8px}
+.group h3{font-size:14px;color:var(--muted);font-weight:600;margin:0;display:flex;justify-content:space-between}
+.clip{display:grid;grid-template-columns:80px 1fr auto;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:8px}
+.clip video{width:80px;height:60px;object-fit:cover;border-radius:8px;background:#000}
+.clip .cn{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clip .cd{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.addbtn{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--line);border-radius:12px;padding:14px;color:var(--green);font-weight:600;cursor:pointer}
+.note{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
+.del{color:var(--red);font-size:13px;font-weight:600;padding:8px}
+.bigdel{color:var(--red);font-weight:600;padding:14px;border-radius:12px;background:var(--soft);text-align:center;width:100%}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px))}
+.setrow .t{font-size:16px}.setrow .d{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+.setrow select{background:var(--input);color:var(--fg);border:0;border-radius:8px;padding:9px 8px;font-size:15px;max-width:55%}
+.switch{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s;box-shadow:0 1px 3px #0003}
+.switch[aria-checked=true]{background:var(--green)}.switch[aria-checked=true]::after{left:21px}
+.editrow .end{color:var(--muted)}
+.editrow .end svg{transform:rotate(180deg)}
+.sep{height:1px;background:var(--line);margin:4px 0}
+.pre{padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+
+/* ---------- PIN ---------- */
+#pin{align-items:center;justify-content:center;gap:22px;padding:24px}
+#pin .t{font-size:18px}
+.dots{display:flex;gap:14px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}
+.dots i.f{background:var(--fg);border-color:var(--fg)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pad button{width:72px;height:72px;border-radius:50%;background:var(--soft);font-size:26px}
+.pad button:active{background:var(--line)}
+#pinErr{color:var(--red);font-size:14px;min-height:18px}
+
+/* ---------- ringing ---------- */
+.dark{background:#0b141a;color:#e9edef}
 .ringbg{position:absolute;inset:-40px;background:#1b262d center/cover no-repeat;filter:blur(28px) brightness(.45)}
 .ring{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;
   padding:calc(env(safe-area-inset-top,0px) + 64px) 24px calc(env(safe-area-inset-bottom,0px) + 48px)}
-.ring .lock{display:flex;align-items:center;gap:6px;font-size:13px;color:#d1d7db;margin-bottom:28px}
-.ring .avatar{width:112px;height:112px;font-size:42px;margin-bottom:18px}
+.lockline{display:flex;align-items:center;gap:6px;font-size:13px;color:#d1d7db}
+.lockline svg{width:12px;height:12px;fill:#d1d7db}
+.ring .lockline{margin-bottom:28px}
+.ring .av{width:112px;height:112px;margin-bottom:18px;--avatar:#6a7175;--avatar-ink:#cfd4d6}
 .ring .who{font-size:28px;font-weight:500;margin-bottom:6px;text-align:center}
 .ring .what{font-size:16px;color:#d1d7db}
 .ring .spacer{flex:1}
@@ -73,32 +154,35 @@ input[type=text],select{width:100%;background:var(--panel2);border:1px solid var
 .rb{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;color:#d1d7db}
 .rb .c{width:68px;height:68px;border-radius:50%;display:grid;place-items:center}
 .rb .c svg{width:30px;height:30px;fill:#fff}
-.c.red{background:var(--red)} .c.green{background:var(--green)}
-.c.red svg{transform:rotate(135deg)}
+.c.red{background:#ea0038}.c.green{background:#1daa61}
+.c.red svg,.cb.end svg{transform:rotate(135deg)}
 #acceptBtn .c{animation:bob 1.2s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
-/* ---------- In call ---------- */
-#call{background:#000}
+/* ---------- idle (waiting for a scheduled call) ---------- */
+#idle{background:#000;align-items:center;justify-content:center}
+#idleClock{font-size:64px;font-weight:200;color:#ffffff22;font-variant-numeric:tabular-nums}
+
+/* ---------- in call ---------- */
+#call{background:#000;color:#e9edef}
 .remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .12s linear;background:#000}
 .remote.on{opacity:1}
 #connecting{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#111b21;transition:opacity .35s}
-#connecting .avatar{width:96px;height:96px;font-size:36px}
+#connecting .av{width:96px;height:96px;--avatar:#6a7175;--avatar-ink:#cfd4d6}
 #connecting .t{color:#d1d7db;font-size:15px}
 #connecting.gone{opacity:0;pointer-events:none}
 .topbar{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 30px max(12px,env(safe-area-inset-left,0px));
   background:linear-gradient(#000a,#0000);display:grid;grid-template-columns:40px 1fr 40px;align-items:start;transition:opacity .3s}
 .topbar .mid{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
-.topbar .lock{display:flex;align-items:center;gap:5px;font-size:12px;color:#d1d7db}
 .topbar .nm{font-size:18px;font-weight:500;text-shadow:0 1px 3px #0008}
-.topbar .tm{font-size:14px;color:#e9edef;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0008}
-.topbar svg{width:28px;height:28px;fill:#fff}
+.topbar .tm{font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0008}
+.topbar>svg{width:28px;height:28px;fill:#fff}
 #pip{position:absolute;width:31vw;max-width:150px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#233138;
-  right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 92px);box-shadow:0 4px 16px #0007;touch-action:none;transition:left .2s,top .2s,right .2s}
+  right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 92px);box-shadow:0 4px 16px #0007;touch-action:none;transition:left .2s,top .2s}
 #pip.dragging{transition:none}
 #local{width:100%;height:100%;object-fit:cover}
 #local.mirror{transform:scaleX(-1)}
-#pipOff{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:8px}
+#pipOff{position:absolute;inset:0;display:grid;place-items:center;color:#8696a0;font-size:12px}
 #pip:not(.nocam) #pipOff{display:none}
 #pip.nocam #local{visibility:hidden}
 .ctrls{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);
@@ -107,103 +191,185 @@ input[type=text],select{width:100%;background:var(--panel2);border:1px solid var
 .cb svg{width:26px;height:26px;fill:#fff}
 .cb.off{background:#e9edef}.cb.off svg{fill:#111b21}
 .cb.off::after{content:"";position:absolute;width:30px;height:2.5px;background:#111b21;transform:rotate(-45deg);border-radius:2px}
-.cb.end{background:var(--red)}.cb.end svg{transform:rotate(135deg)}
+.cb.end{background:#ea0038}
 #call.hideui .topbar,#call.hideui .ctrls{opacity:0;pointer-events:none}
 
-/* ---------- Ended ---------- */
-#ended{background:var(--panel);align-items:center;justify-content:center;gap:14px}
-#ended .avatar{width:96px;height:96px;font-size:36px}
+/* ---------- ended ---------- */
+#ended{background:#111b21;color:#e9edef;align-items:center;justify-content:center;gap:14px}
+#ended .av{width:96px;height:96px;--avatar:#6a7175;--avatar-ink:#cfd4d6}
 #ended .who{font-size:24px}
-#ended .what{color:var(--muted);font-variant-numeric:tabular-nums}
+#ended .what{color:#8696a0;font-variant-numeric:tabular-nums}
 
-/* secret long-press corner */
 #secret{position:fixed;left:0;top:0;width:80px;height:calc(env(safe-area-inset-top,0px) + 80px);z-index:50}
-@media (prefers-reduced-motion:reduce){#acceptBtn .c{animation:none}}
+@media (prefers-reduced-motion:reduce){#acceptBtn .c,.sheet{animation:none}}
 </style>
 </head>
 <body>
 
-<!-- SETUP -->
-<section id="setup" class="screen">
-  <div class="wrap">
-    <div class="head">
-      <h1>Call setup</h1>
-      <p>Only you see this screen. Add the tutor's clips, then get the call ready and hand over the phone.</p>
-    </div>
+<!-- SVG icons -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-video" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.8-2.2-5-5-5S7 3.2 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.7 1.3-3 3-3s3 1.3 3 3v2H9V6z"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5v2h6.6L4 18.6 5.4 20 17 8.4V15h2V5z"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M20 5.4 18.6 4 7 15.6V9H5v10h10v-2H8.4z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.2V21h3.8L17.8 10l-3.8-3.8L3 17.2zM20.7 7c.4-.4.4-1 0-1.4l-2.3-2.3c-.4-.4-1-.4-1.4 0l-1.8 1.8 3.8 3.8L20.7 7z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></symbol>
+    <symbol id="i-person" viewBox="0 0 212 212"><path fill="currentColor" d="M106 105c17 0 31-14 31-31s-14-31-31-31-31 14-31 31 14 31 31 31zm0 15c-28 0-62 14-62 41v9c0 3 3 6 6 6h112c3 0 6-3 6-6v-9c0-27-34-41-62-41z"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.2L15 3H9L7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></symbol>
+  </defs>
+</svg>
 
-    <div class="card">
-      <h2>Caller</h2>
-      <div class="row">
-        <div id="setAvatar" class="avatar"></div>
-        <label class="f" style="flex:1">Name shown on the call
-          <input id="nameIn" type="text" placeholder="e.g. Tutor's name" autocomplete="off">
-        </label>
-      </div>
-      <div class="row">
-        <label class="btn small" for="photoIn">Choose photo</label>
-        <input id="photoIn" type="file" accept="image/*" hidden>
-        <button id="photoClear" class="btn small danger" hidden>Remove photo</button>
-      </div>
+<!-- HOME -->
+<section id="home" class="screen">
+  <header class="appbar">
+    <h1>Video Call</h1>
+    <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
+  </header>
+  <div class="scroll">
+    <div class="section" id="homeSection">Calls</div>
+    <div id="contactList"></div>
+    <div class="empty" id="homeEmpty" hidden>
+      <div class="av"><svg><use href="#i-person"/></svg></div>
+      <div>No contacts yet. Add a contact with their photo and video clips to start calling.</div>
+      <button class="pill" id="emptyAdd">Add contact</button>
     </div>
-
-    <div class="card">
-      <h2>Clips <span class="count" id="clipCount"></span></h2>
-      <div id="clipList"></div>
-      <label class="btn" for="clipIn" style="text-align:center">+ Add video clips</label>
-      <input id="clipIn" type="file" accept="video/*" multiple hidden>
-      <p class="hint" id="saveMsg">Clips stay on this phone only. They play in random order and don't repeat until every clip has played.</p>
-    </div>
-
-    <div class="card">
-      <h2>How the call starts</h2>
-      <div class="seg" id="styleSeg">
-        <button data-v="incoming">Phone rings</button>
-        <button data-v="outgoing">She sees it calling</button>
-      </div>
-      <label class="f">Start after
-        <select id="delaySel">
-          <option value="0">Right away</option>
-          <option value="5">5 seconds</option>
-          <option value="10">10 seconds</option>
-          <option value="30">30 seconds</option>
-          <option value="60">1 minute</option>
-        </select>
-      </label>
-      <label class="f">When a clip finishes
-        <select id="afterSel">
-          <option value="next">Play another random clip</option>
-          <option value="freeze">Stay on the last frame</option>
-          <option value="end">End the call</option>
-        </select>
-      </label>
-      <label class="f">Ringtone
-        <select id="ringSel">
-          <option value="on">On, with vibration</option>
-          <option value="off">Off</option>
-        </select>
-      </label>
-    </div>
-
-    <button id="goBtn" class="btn primary">Get call ready</button>
-    <p class="hint">During a call: double-tap the tutor's video to jump to another clip. To come back here, press and hold the top-left corner of the screen for 2 seconds.</p>
   </div>
+  <button class="fab" id="fab" aria-label="Edit contacts"><svg class="ic"><use href="#i-edit"/></svg></button>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="menu" id="menu" hidden>
+    <button id="mEdit">Edit contacts</button>
+    <button id="mSettings">Settings</button>
+  </div>
+</section>
+
+<!-- CONTACT SHEET -->
+<div class="sheetwrap" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="grab"></div>
+    <div class="av" id="shAv"></div>
+    <div class="nm" id="shName"></div>
+    <div class="meta" id="shMeta"></div>
+    <div class="acts">
+      <button class="act" id="shCall"><svg><use href="#i-video"/></svg>Video call</button>
+      <button class="act" id="shEdit"><svg><use href="#i-edit"/></svg>Edit</button>
+    </div>
+    <div class="later">
+      <div class="lbl">Get a call from them</div>
+      <div class="chips" id="shLater">
+        <button class="chip" data-s="0">Now</button>
+        <button class="chip" data-s="10">In 10 s</button>
+        <button class="chip" data-s="30">In 30 s</button>
+        <button class="chip" data-s="60">In 1 min</button>
+        <button class="chip" data-s="300">In 5 min</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT LIST -->
+<section id="editList" class="screen" hidden>
+  <header class="appbar sub">
+    <button class="iconbtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2>Edit contacts</h2>
+  </header>
+  <div class="scroll">
+    <div id="editRows"></div>
+    <div style="padding:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))">
+      <button class="addbtn" id="newContact" style="width:100%"><svg class="ic"><use href="#i-plus"/></svg>New contact</button>
+    </div>
+  </div>
+</section>
+
+<!-- EDIT CONTACT -->
+<section id="editContact" class="screen" hidden>
+  <header class="appbar sub">
+    <button class="iconbtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 id="ecTitle">Edit contact</h2>
+  </header>
+  <div class="scroll">
+    <div class="form">
+      <div class="photo">
+        <div class="av" id="ecAv"></div>
+        <div class="links">
+          <label class="link" for="ecPhotoIn" tabindex="0">Change photo</label>
+          <button class="link danger" id="ecPhotoDel">Remove</button>
+        </div>
+        <input id="ecPhotoIn" type="file" accept="image/*" hidden>
+      </div>
+      <label class="field"><span>Name</span><input id="ecName" type="text" autocomplete="off" placeholder="Contact name"></label>
+      <div class="group">
+        <h3><span>Video clips</span><span id="ecCount"></span></h3>
+        <div id="ecClips" class="group"></div>
+        <label class="addbtn" for="ecClipIn" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add video clips</label>
+        <input id="ecClipIn" type="file" accept="video/*" multiple hidden>
+        <p class="note" id="ecMsg"></p>
+      </div>
+      <button class="bigdel" id="ecDelete" hidden>Delete contact</button>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="screen" hidden>
+  <header class="appbar sub">
+    <button class="iconbtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2>Settings</h2>
+  </header>
+  <div class="scroll">
+    <div class="setrow">
+      <div><div class="t">Ringtone and vibration</div><div class="d">For calls that come in from a contact.</div></div>
+      <button class="switch" id="swRing" role="switch" aria-checked="true" aria-label="Ringtone and vibration"></button>
+    </div>
+    <div class="setrow">
+      <div class="t">When a clip finishes</div>
+      <select id="afterSel" aria-label="When a clip finishes">
+        <option value="next">Play another random clip</option>
+        <option value="freeze">Stay on the last frame</option>
+        <option value="end">End the call</option>
+      </select>
+    </div>
+    <div class="sep"></div>
+    <div class="setrow">
+      <div><div class="t">Edit lock</div><div class="d" id="pinDesc">Ask for a 4-digit PIN before editing contacts or settings.</div></div>
+      <div style="display:flex;gap:14px">
+        <button class="link" id="pinSet">Set PIN</button>
+        <button class="link danger" id="pinOff" hidden>Remove</button>
+      </div>
+    </div>
+    <div class="pre"><p class="note">Contacts, photos and clips are stored on this phone only.<br>During a call, double-tap the video to jump to another clip. If a call is waiting to ring or is running, press and hold the top-left corner for 2 seconds to cancel it and go back home.</p></div>
+  </div>
+</section>
+
+<!-- PIN -->
+<section id="pin" class="screen" hidden>
+  <div class="t" id="pinTitle">Enter PIN</div>
+  <div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div id="pinErr" role="alert"></div>
+  <div class="pad" id="pinPad"></div>
+  <button class="link" id="pinCancel">Cancel</button>
 </section>
 
 <!-- IDLE -->
 <section id="idle" class="screen" hidden><div id="idleClock"></div></section>
 
-<!-- INCOMING / OUTGOING -->
-<section id="ringing" class="screen" hidden>
+<!-- RINGING -->
+<section id="ringing" class="screen dark" hidden>
   <div class="ringbg" id="ringBg"></div>
   <div class="ring">
-    <div class="lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="#d1d7db"><path d="M18 8h-1V6c0-2.8-2.2-5-5-5S7 3.2 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.7 1.3-3 3-3s3 1.3 3 3v2H9V6z"/></svg>End-to-end encrypted</div>
-    <div class="avatar" id="ringAvatar"></div>
+    <div class="lockline"><svg><use href="#i-lock"/></svg>End-to-end encrypted</div>
+    <div class="av" id="ringAv"></div>
     <div class="who" id="ringName"></div>
     <div class="what" id="ringWhat">Incoming video call</div>
     <div class="spacer"></div>
     <div class="ringbtns">
-      <button class="rb" id="declineBtn"><span class="c red"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></span><span id="declineLbl">Decline</span></button>
-      <button class="rb" id="acceptBtn"><span class="c green"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11l-4 4z"/></svg></span>Accept</button>
+      <button class="rb" id="declineBtn"><span class="c red"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></span><span id="declineLbl">Decline</span></button>
+      <button class="rb" id="acceptBtn"><span class="c green"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg></span>Accept</button>
     </div>
   </div>
 </section>
@@ -212,11 +378,11 @@ input[type=text],select{width:100%;background:var(--panel2);border:1px solid var
 <section id="call" class="screen" hidden>
   <video class="remote" id="vA" playsinline webkit-playsinline preload="auto"></video>
   <video class="remote" id="vB" playsinline webkit-playsinline preload="auto"></video>
-  <div id="connecting"><div class="avatar" id="connAvatar"></div><div class="t">Connecting…</div></div>
+  <div id="connecting"><div class="av" id="connAv"></div><div class="t">Connecting…</div></div>
   <div class="topbar">
-    <svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+    <svg viewBox="0 0 24 24"><use href="#i-chev"/></svg>
     <div class="mid">
-      <div class="lock"><svg width="11" height="11" viewBox="0 0 24 24" style="width:11px;height:11px;fill:#d1d7db"><path d="M18 8h-1V6c0-2.8-2.2-5-5-5S7 3.2 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.7 1.3-3 3-3s3 1.3 3 3v2H9V6z"/></svg>End-to-end encrypted</div>
+      <div class="lockline"><svg><use href="#i-lock"/></svg>End-to-end encrypted</div>
       <div class="nm" id="callName"></div>
       <div class="tm" id="callTime">0:00</div>
     </div>
@@ -224,16 +390,16 @@ input[type=text],select{width:100%;background:var(--panel2);border:1px solid var
   </div>
   <div id="pip" class="nocam"><video id="local" class="mirror" playsinline muted autoplay></video><div id="pipOff">Camera off</div></div>
   <div class="ctrls">
-    <button class="cb" id="flipBtn" aria-label="Switch camera"><svg viewBox="0 0 24 24"><path d="M20 5h-3.2L15 3H9L7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></svg></button>
-    <button class="cb" id="camBtn" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11l-4 4z"/></svg></button>
-    <button class="cb" id="micBtn" aria-label="Microphone"><svg viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></svg></button>
-    <button class="cb end" id="endBtn" aria-label="End call"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>
+    <button class="cb" id="flipBtn" aria-label="Switch camera"><svg viewBox="0 0 24 24"><use href="#i-flip"/></svg></button>
+    <button class="cb" id="camBtn" aria-label="Camera"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg></button>
+    <button class="cb" id="micBtn" aria-label="Microphone"><svg viewBox="0 0 24 24"><use href="#i-mic"/></svg></button>
+    <button class="cb end" id="endBtn" aria-label="End call"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
   </div>
 </section>
 
 <!-- ENDED -->
 <section id="ended" class="screen" hidden>
-  <div class="avatar" id="endAvatar"></div>
+  <div class="av" id="endAv"></div>
   <div class="who" id="endName"></div>
   <div class="what" id="endWhat">Call ended</div>
 </section>
@@ -243,13 +409,28 @@ input[type=text],select{width:100%;background:var(--panel2);border:1px solid var
 <script>
 (() => {
 const $ = s => document.querySelector(s);
+const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const PERSON = '<svg viewBox="0 0 212 212"><use href="#i-person"/></svg>';
+const ARROW = {out:'<svg class="arrow-out"><use href="#i-out"/></svg>', in:'<svg class="arrow-in"><use href="#i-in"/></svg>', missed:'<svg class="arrow-missed"><use href="#i-in"/></svg>'};
 
-/* ---------- storage ---------- */
+/* ---------- settings (small, kept in localStorage) ---------- */
+let raw = {}; try { raw = JSON.parse(localStorage.getItem('tc-settings') || '{}'); } catch(e){}
+const legacyName = raw.name || '';
+const S = {after: raw.after || 'next', ring: raw.ring || 'on', pin: raw.pin || ''};
+function saveS(){ try { localStorage.setItem('tc-settings', JSON.stringify(S)); } catch(e){} }
+
+/* ---------- storage (contacts, clips and photos live in IndexedDB) ---------- */
 let db = null;
 function openDB(){
   return new Promise((res, rej) => {
-    const r = indexedDB.open('tutorcall', 1);
-    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('clips', {keyPath:'id'}); d.createObjectStore('kv'); };
+    const r = indexedDB.open('tutorcall', 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('clips')) d.createObjectStore('clips', {keyPath:'id'});
+      if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      if (!d.objectStoreNames.contains('contacts')) d.createObjectStore('contacts', {keyPath:'id'});
+    };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
 }
@@ -259,111 +440,285 @@ function idb(store, mode, fn){
     t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
   });
 }
-const S = Object.assign({name:'', style:'incoming', delay:'0', after:'next', ring:'on'}, (()=>{ try { return JSON.parse(localStorage.getItem('tc-settings')||'{}'); } catch(e){ return {}; } })());
-function saveS(){ try { localStorage.setItem('tc-settings', JSON.stringify(S)); } catch(e){} }
+const safe = async fn => { try { if (db) return await fn(); } catch(e){} };
 
-let clips = [];            // {id,name,blob,url,dur}
-let photoUrl = '';
+let contacts = [];   // {id,name,photo(Blob|null),photoUrl,added,last:{type,t}|null}
+let allClips = [];   // {id,contactId,name,blob,url,dur}
+const clipsFor = c => allClips.filter(x => x.contactId === c.id);
+const nameOf = c => (c && c.name.trim()) || 'Contact';
+const saveContact = c => safe(() => idb('contacts', 'readwrite', s => s.put({id:c.id, name:c.name, photo:c.photo || null, added:c.added, last:c.last || null})));
+async function ensureSaved(c){ if (!contacts.includes(c)) contacts.push(c); await saveContact(c); }
 
-/* ---------- avatars ---------- */
-function initials(n){ const p = (n||'?').trim().split(/\s+/); return ((p[0]||'?')[0] + (p[1]?p[1][0]:'')).toUpperCase(); }
-function paintAvatar(el){
-  if (photoUrl){ el.style.backgroundImage = `url("${photoUrl}")`; el.textContent = ''; }
-  else { el.style.backgroundImage = ''; el.textContent = initials(S.name); }
+/* ---------- helpers ---------- */
+function paintAv(node, c){
+  if (c && c.photoUrl){ node.style.backgroundImage = `url("${c.photoUrl}")`; node.innerHTML = ''; }
+  else { node.style.backgroundImage = ''; node.innerHTML = PERSON; }
 }
-function paintAll(){
-  ['#setAvatar','#ringAvatar','#connAvatar','#endAvatar'].forEach(s => paintAvatar($(s)));
-  $('#ringBg').style.backgroundImage = photoUrl ? `url("${photoUrl}")` : '';
-  const n = S.name.trim() || 'Teacher';
-  ['#ringName','#callName','#endName'].forEach(s => $(s).textContent = n);
-  $('#photoClear').hidden = !photoUrl;
+function fmt(sec){ sec = Math.max(0, Math.floor(sec || 0)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2, '0'); }
+function when(t){
+  const d = new Date(t), n = new Date();
+  const tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(n) - day(d)) / 864e5);
+  if (diff === 0) return 'Today, ' + tm;
+  if (diff === 1) return 'Yesterday, ' + tm;
+  return d.toLocaleDateString([], {month:'short', day:'numeric'}) + ', ' + tm;
 }
-
-/* ---------- setup UI ---------- */
-function fmt(sec){ sec = Math.max(0, Math.floor(sec||0)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
-function renderClips(){
-  const list = $('#clipList'); list.textContent = '';
-  $('#clipCount').textContent = clips.length ? `· ${clips.length}` : '';
-  $('#goBtn').disabled = !clips.length;
-  if (!clips.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No clips yet. Add the videos you recorded of the tutor.'; list.append(e); return; }
-  clips.forEach(c => {
-    const row = document.createElement('div'); row.className = 'clip';
-    const v = document.createElement('video'); v.src = c.url + '#t=0.5'; v.muted = true; v.playsInline = true; v.preload = 'metadata';
-    v.onloadedmetadata = () => { c.dur = v.duration; dur.textContent = fmt(v.duration); };
-    v.onclick = () => { if (v.paused){ v.muted = false; v.currentTime = 0; v.play().catch(()=>{}); } else v.pause(); };
-    const info = document.createElement('div'); info.style.minWidth = '0';
-    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name;
-    const dur = document.createElement('div'); dur.className = 'dur'; dur.textContent = c.dur ? fmt(c.dur) : '…';
-    info.append(nm, dur);
-    const acts = document.createElement('div'); acts.className = 'acts';
-    const del = document.createElement('button'); del.className = 'btn small danger'; del.textContent = 'Delete';
-    let armed = false, t;
-    del.onclick = async () => {
-      if (!armed){ armed = true; del.textContent = 'Tap again'; t = setTimeout(()=>{ armed=false; del.textContent='Delete'; }, 2500); return; }
-      clearTimeout(t);
-      try { await idb('clips','readwrite', s => s.delete(c.id)); } catch(e){}
-      URL.revokeObjectURL(c.url); clips = clips.filter(x => x !== c); renderClips();
+function plural(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); }
+let toastT = null;
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(x => x.remove()); clearTimeout(toastT);
+  const t = mk('div', 'toast', msg); document.body.append(t);
+  toastT = setTimeout(() => t.remove(), 2400);
+}
+function downscale(file, max = 512){
+  return new Promise(res => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      try {
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        cv.toBlob(b => { URL.revokeObjectURL(u); res(b || file); }, 'image/jpeg', 0.88);
+      } catch(e){ URL.revokeObjectURL(u); res(file); }
     };
-    acts.append(del);
-    row.append(v, info, acts); list.append(row);
+    im.onerror = () => { URL.revokeObjectURL(u); res(file); };
+    im.src = u;
   });
 }
-function bindSeg(){
-  document.querySelectorAll('#styleSeg button').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.v === S.style));
-    b.onclick = () => { S.style = b.dataset.v; saveS(); bindSeg(); };
-  });
-}
-
-$('#nameIn').value = S.name;
-$('#nameIn').oninput = e => { S.name = e.target.value; saveS(); paintAll(); };
-$('#delaySel').value = S.delay; $('#delaySel').onchange = e => { S.delay = e.target.value; saveS(); };
-$('#afterSel').value = S.after; $('#afterSel').onchange = e => { S.after = e.target.value; saveS(); };
-$('#ringSel').value = S.ring;  $('#ringSel').onchange = e => { S.ring = e.target.value; saveS(); };
-bindSeg();
-
-$('#photoIn').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoUrl = URL.createObjectURL(f); paintAll();
-  try { await idb('kv','readwrite', s => s.put(f, 'photo')); } catch(err){}
-  e.target.value = '';
-};
-$('#photoClear').onclick = async () => {
-  if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; paintAll();
-  try { await idb('kv','readwrite', s => s.delete('photo')); } catch(err){}
-};
-$('#clipIn').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  const msg = $('#saveMsg'); const old = msg.textContent;
-  let i = 0;
-  for (const f of files){
-    i++; msg.textContent = `Saving clip ${i} of ${files.length}…`;
-    const c = {id: Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2,6), name: f.name, blob: f};
-    try { await idb('clips','readwrite', s => s.put({id:c.id, name:c.name, blob:f, added:Date.now()})); }
-    catch(err){ msg.textContent = `Couldn't save "${f.name}" (the phone may be low on storage). It will work until you close this page.`; }
-    c.url = URL.createObjectURL(f); clips.push(c);
-  }
-  if (msg.textContent.startsWith('Saving')) msg.textContent = old;
-  renderClips();
-};
 
 /* ---------- screens ---------- */
-const screens = ['setup','idle','ringing','call','ended'];
+const SCREENS = ['home','editList','editContact','settings','pin','idle','ringing','call','ended'];
+const APP = new Set(['home','editList','editContact','settings','pin']);
+let curScreen = 'home';
 function show(id){
-  screens.forEach(s => $('#'+s).hidden = s !== id);
-  $('#secret').hidden = id === 'setup';
+  SCREENS.forEach(s => $('#' + s).hidden = s !== id);
+  $('#secret').hidden = APP.has(id);
+  curScreen = id; closeMenu(); closeSheet();
 }
-let clockT;
-function idle(){
-  show('idle');
-  const tick = () => { const d = new Date(); $('#idleClock').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0'); };
-  tick(); clearInterval(clockT); clockT = setInterval(tick, 10000);
+function goBack(){
+  if (curScreen === 'editContact') leaveEdit();
+  else { renderHome(); show('home'); }
 }
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = goBack);
+
+/* ---------- PIN lock ---------- */
+async function hashPin(p){
+  try { if (window.crypto && crypto.subtle){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tc:' + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch(e){}
+  return 'p:' + p;
+}
+let pinMode = 'verify', pinBuf = '', pinFirst = '', pinCb = null, pinReturn = 'home';
+function gate(fn){ if (!S.pin){ fn(); return; } openPin('verify', fn); }
+function openPin(mode, cb){
+  pinMode = mode; pinCb = cb || null; pinBuf = ''; pinFirst = ''; pinReturn = curScreen;
+  pinUI(); show('pin');
+}
+function pinUI(){
+  $('#pinTitle').textContent = pinMode === 'verify' ? 'Enter PIN' : pinMode === 'new' ? 'Choose a 4-digit PIN' : 'Confirm your PIN';
+  [...$('#pinDots').children].forEach((d, i) => d.classList.toggle('f', i < pinBuf.length));
+}
+(() => {
+  const pad = $('#pinPad');
+  const key = (label, fn) => { const b = mk('button', '', label); b.onclick = fn; pad.append(b); return b; };
+  for (let i = 1; i <= 9; i++) key(String(i), () => pinKey(String(i)));
+  pad.append(mk('span'));
+  key('0', () => pinKey('0'));
+  const bs = key('⌫', () => { pinBuf = pinBuf.slice(0, -1); $('#pinErr').textContent = ''; pinUI(); }); bs.setAttribute('aria-label', 'Delete');
+})();
+async function pinKey(d){
+  if (pinBuf.length >= 4) return;
+  pinBuf += d; $('#pinErr').textContent = ''; pinUI();
+  if (pinBuf.length < 4) return;
+  const entered = pinBuf;
+  if (pinMode === 'verify'){
+    const h = await hashPin(entered);
+    if (h === S.pin || ('p:' + entered) === S.pin){ const cb = pinCb; pinCb = null; cb && cb(); }
+    else { pinBuf = ''; $('#pinErr').textContent = 'Wrong PIN'; pinUI(); }
+  } else if (pinMode === 'new'){
+    pinFirst = entered; pinBuf = ''; pinMode = 'confirm'; pinUI();
+  } else {
+    if (entered === pinFirst){
+      S.pin = await hashPin(entered); saveS(); renderSettings(); show('settings'); toast('PIN set');
+    } else { pinBuf = ''; pinFirst = ''; pinMode = 'new'; $('#pinErr').textContent = "PINs didn't match. Try again."; pinUI(); }
+  }
+}
+$('#pinCancel').onclick = () => { pinCb = null; if (pinReturn === 'settings'){ show('settings'); } else { renderHome(); show('home'); } };
+
+/* ---------- home ---------- */
+function sortedByRecent(){
+  return contacts.slice().sort((a, b) => ((b.last && b.last.t) || 0) - ((a.last && a.last.t) || 0) || nameOf(a).localeCompare(nameOf(b)));
+}
+function renderHome(){
+  const list = $('#contactList'); list.textContent = '';
+  const has = contacts.length > 0;
+  $('#homeEmpty').hidden = has; $('#homeSection').hidden = !has;
+  sortedByRecent().forEach(c => {
+    const row = mk('div', 'row'); row.setAttribute('role', 'button'); row.tabIndex = 0;
+    const av = mk('div', 'av'); paintAv(av, c);
+    const txt = mk('div', 'txt');
+    const sub = mk('div', 'sub');
+    if (c.last){ sub.innerHTML = ARROW[c.last.type] || ''; sub.append(document.createTextNode(when(c.last.t))); }
+    else { const n = clipsFor(c).length; sub.textContent = n ? plural(n, 'video clip') : 'No clips yet'; }
+    txt.append(mk('div', 'nm', nameOf(c)), sub);
+    const end = mk('button', 'end'); end.setAttribute('aria-label', 'Video call ' + nameOf(c));
+    end.innerHTML = '<svg class="ic"><use href="#i-video"/></svg>';
+    end.onclick = e => { e.stopPropagation(); callNow(c); };
+    row.onclick = () => openSheet(c);
+    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openSheet(c); } };
+    row.append(av, txt, end); list.append(row);
+  });
+}
+function closeMenu(){ $('#menu').hidden = true; $('#scrim').hidden = true; }
+$('#menuBtn').onclick = () => { const o = $('#menu').hidden; $('#menu').hidden = !o; $('#scrim').hidden = !o; };
+$('#scrim').onclick = closeMenu;
+$('#mEdit').onclick = () => { closeMenu(); gate(openEditList); };
+$('#mSettings').onclick = () => { closeMenu(); gate(openSettings); };
+$('#fab').onclick = () => gate(openEditList);
+$('#emptyAdd').onclick = () => gate(() => openEdit(newContact(), true));
+
+/* contact sheet */
+let sheetC = null;
+function openSheet(c){
+  sheetC = c; paintAv($('#shAv'), c);
+  $('#shName').textContent = nameOf(c);
+  const n = clipsFor(c).length;
+  $('#shMeta').textContent = n ? plural(n, 'video clip') : 'No clips yet';
+  $('#sheet').hidden = false;
+}
+function closeSheet(){ $('#sheet').hidden = true; }
+$('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) closeSheet(); });
+$('#shCall').onclick = () => { const c = sheetC; closeSheet(); callNow(c); };
+$('#shEdit').onclick = () => { const c = sheetC; closeSheet(); gate(() => openEdit(c, false)); };
+document.querySelectorAll('#shLater .chip').forEach(b => b.onclick = () => { const c = sheetC; closeSheet(); getCallFrom(c, parseInt(b.dataset.s, 10)); });
+
+/* ---------- edit list ---------- */
+function newContact(){ return {id: uid(), name: '', photo: null, photoUrl: '', added: Date.now(), last: null}; }
+function openEditList(){ renderEditList(); show('editList'); }
+function renderEditList(){
+  const box = $('#editRows'); box.textContent = '';
+  contacts.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b))).forEach(c => {
+    const row = mk('div', 'row editrow'); row.setAttribute('role', 'button'); row.tabIndex = 0;
+    const av = mk('div', 'av'); paintAv(av, c);
+    const txt = mk('div', 'txt');
+    txt.append(mk('div', 'nm', nameOf(c)), mk('div', 'sub', plural(clipsFor(c).length, 'video clip')));
+    const end = mk('span', 'end'); end.innerHTML = '<svg class="ic"><use href="#i-chev"/></svg>';
+    row.onclick = () => openEdit(c, false);
+    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openEdit(c, false); } };
+    row.append(av, txt, end); box.append(row);
+  });
+  if (!contacts.length) box.append(mk('div', 'empty', 'No contacts yet.'));
+}
+$('#newContact').onclick = () => openEdit(newContact(), true);
+
+/* ---------- edit contact ---------- */
+const MSG = "Clips play in random order during a call and don't repeat until all of them have played. Tap a thumbnail to preview.";
+let ec = null, nameT = null;
+function openEdit(c, isNew){
+  ec = {c, isNew};
+  $('#ecTitle').textContent = isNew ? 'New contact' : 'Edit contact';
+  $('#ecName').value = c.name; $('#ecMsg').textContent = MSG;
+  renderEdit(); show('editContact');
+}
+function renderEdit(){
+  const c = ec.c;
+  paintAv($('#ecAv'), c);
+  $('#ecPhotoDel').hidden = !c.photoUrl;
+  $('#ecDelete').hidden = !contacts.includes(c);
+  const list = $('#ecClips'); list.textContent = '';
+  const cl = clipsFor(c);
+  $('#ecCount').textContent = cl.length ? String(cl.length) : '';
+  if (!cl.length) list.append(mk('p', 'note', 'No clips yet. Add the videos you recorded of this person.'));
+  cl.forEach(k => {
+    const row = mk('div', 'clip');
+    const v = document.createElement('video'); v.src = k.url + '#t=0.5'; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    const cd = mk('div', 'cd', k.dur ? fmt(k.dur) : '…');
+    v.onloadedmetadata = () => { k.dur = v.duration; cd.textContent = fmt(v.duration); };
+    v.onclick = () => {
+      document.querySelectorAll('#ecClips video').forEach(o => { if (o !== v) o.pause(); });
+      if (v.paused){ v.muted = false; v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+    };
+    const info = mk('div'); info.style.minWidth = '0';
+    info.append(mk('div', 'cn', k.name), cd);
+    const del = mk('button', 'del', 'Delete');
+    let armed = false, t;
+    del.onclick = async () => {
+      if (!armed){ armed = true; del.textContent = 'Tap again'; t = setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 2500); return; }
+      clearTimeout(t);
+      await safe(() => idb('clips', 'readwrite', s => s.delete(k.id)));
+      URL.revokeObjectURL(k.url); allClips = allClips.filter(x => x !== k); renderEdit();
+    };
+    row.append(v, info, del); list.append(row);
+  });
+}
+$('#ecName').oninput = e => {
+  const c = ec.c; c.name = e.target.value;
+  clearTimeout(nameT);
+  nameT = setTimeout(() => { if (contacts.includes(c) || c.name.trim()) ensureSaved(c); }, 250);
+};
+$('#ecPhotoIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const c = ec.c, blob = await downscale(f);
+  if (c.photoUrl) URL.revokeObjectURL(c.photoUrl);
+  c.photo = blob; c.photoUrl = URL.createObjectURL(blob);
+  await ensureSaved(c); renderEdit();
+};
+$('#ecPhotoDel').onclick = async () => {
+  const c = ec.c; if (c.photoUrl) URL.revokeObjectURL(c.photoUrl);
+  c.photo = null; c.photoUrl = ''; if (contacts.includes(c)) await saveContact(c); renderEdit();
+};
+$('#ecClipIn').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const c = ec.c, msg = $('#ecMsg');
+  await ensureSaved(c); renderEdit();
+  let i = 0, failed = 0;
+  for (const f of files){
+    i++; msg.textContent = `Saving clip ${i} of ${files.length}…`;
+    const k = {id: uid(), contactId: c.id, name: f.name, blob: f};
+    try { if (db) await idb('clips', 'readwrite', s => s.put({id:k.id, contactId:c.id, name:k.name, blob:f, added:Date.now()})); }
+    catch(err){ failed++; }
+    k.url = URL.createObjectURL(f); allClips.push(k);
+  }
+  msg.textContent = failed ? `Couldn't save ${plural(failed, 'clip')} (the phone may be low on storage). They'll work until you close this page.` : MSG;
+  renderEdit();
+};
+let delArmed = false, delT;
+$('#ecDelete').onclick = async () => {
+  const b = $('#ecDelete'), c = ec.c;
+  if (!delArmed){ delArmed = true; b.textContent = 'Tap again to delete ' + nameOf(c); delT = setTimeout(() => { delArmed = false; b.textContent = 'Delete contact'; }, 3000); return; }
+  clearTimeout(delT); delArmed = false; b.textContent = 'Delete contact';
+  for (const k of clipsFor(c)){ await safe(() => idb('clips', 'readwrite', s => s.delete(k.id))); URL.revokeObjectURL(k.url); }
+  allClips = allClips.filter(x => x.contactId !== c.id);
+  await safe(() => idb('contacts', 'readwrite', s => s.delete(c.id)));
+  if (c.photoUrl) URL.revokeObjectURL(c.photoUrl);
+  contacts = contacts.filter(x => x !== c);
+  ec = null; renderEditList(); show('editList'); toast('Contact deleted');
+};
+function leaveEdit(){
+  document.querySelectorAll('#ecClips video').forEach(v => v.pause());
+  clearTimeout(nameT);
+  const c = ec && ec.c;
+  if (c && (contacts.includes(c) || c.name.trim())) ensureSaved(c);
+  delArmed = false; $('#ecDelete').textContent = 'Delete contact';
+  ec = null; renderEditList(); show('editList');
+}
+
+/* ---------- settings ---------- */
+function openSettings(){ renderSettings(); show('settings'); }
+function renderSettings(){
+  $('#swRing').setAttribute('aria-checked', String(S.ring === 'on'));
+  $('#afterSel').value = S.after;
+  $('#pinSet').textContent = S.pin ? 'Change PIN' : 'Set PIN';
+  $('#pinOff').hidden = !S.pin;
+  $('#pinDesc').textContent = S.pin ? 'A PIN is needed to edit contacts or settings.' : 'Ask for a 4-digit PIN before editing contacts or settings.';
+}
+$('#swRing').onclick = () => { S.ring = S.ring === 'on' ? 'off' : 'on'; saveS(); renderSettings(); };
+$('#afterSel').onchange = e => { S.after = e.target.value; saveS(); };
+$('#pinSet').onclick = () => openPin('new');
+$('#pinOff').onclick = () => { S.pin = ''; saveS(); renderSettings(); toast('PIN removed'); };
 
 /* ---------- sound ---------- */
 let actx = null, ringT = null, vibT = null;
-function audio(){ try { if (!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch(e){} return actx; }
+function audio(){ try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch(e){} return actx; }
 function note(freq, start, len, vol){
   const a = actx; if (!a) return;
   const o = a.createOscillator(), g = a.createGain();
@@ -376,15 +731,13 @@ function startRing(kind){
   stopRing(); if (S.ring !== 'on' || !audio()) return;
   const play = () => {
     const t = actx.currentTime + 0.02;
-    if (kind === 'incoming'){
-      [659, 784, 1047, 784].forEach((f,i) => note(f, t + i*0.16, 0.35, 0.35));
-      [659, 784, 1047, 784].forEach((f,i) => note(f, t + 0.9 + i*0.16, 0.35, 0.35));
-    } else {
-      note(425, t, 1.2, 0.18);
-    }
+    if (kind === 'in'){
+      [659, 784, 1047, 784].forEach((f, i) => note(f, t + i*0.16, 0.35, 0.35));
+      [659, 784, 1047, 784].forEach((f, i) => note(f, t + 0.9 + i*0.16, 0.35, 0.35));
+    } else note(425, t, 1.2, 0.18);
   };
-  play(); ringT = setInterval(play, kind === 'incoming' ? 3000 : 4000);
-  if (kind === 'incoming' && navigator.vibrate){ navigator.vibrate([900,700]); vibT = setInterval(() => navigator.vibrate([900,700]), 1600); }
+  play(); ringT = setInterval(play, kind === 'in' ? 3000 : 4000);
+  if (kind === 'in' && navigator.vibrate){ navigator.vibrate([900, 700]); vibT = setInterval(() => navigator.vibrate([900, 700]), 1600); }
 }
 function stopRing(){ clearInterval(ringT); clearInterval(vibT); ringT = vibT = null; try { navigator.vibrate && navigator.vibrate(0); } catch(e){} }
 
@@ -395,31 +748,32 @@ async function startCam(){
   stopCam();
   try {
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:640}, height:{ideal:480}}, audio:false});
-    local.srcObject = stream; local.play().catch(()=>{});
+    local.srcObject = stream; local.play().catch(() => {});
     local.classList.toggle('mirror', facing === 'user');
     pip.classList.toggle('nocam', camOff);
-  } catch(e){ pip.classList.add('nocam'); $('#pipOff').textContent = 'Camera off'; }
+  } catch(e){ pip.classList.add('nocam'); }
 }
 function stopCam(){ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
 /* ---------- wake lock / fullscreen ---------- */
 let wake = null;
 async function keepAwake(){ try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch(e){} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#setup').hidden) keepAwake(); });
-function goFull(){ try { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{}); } catch(e){} }
+function releaseWake(){ try { wake && wake.release(); } catch(e){} wake = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !APP.has(curScreen)) keepAwake(); });
+function goFull(){ try { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d)?.catch?.(() => {}); } catch(e){} }
 
-/* ---------- clip engine ---------- */
+/* ---------- clip engine (plays the current contact's clips) ---------- */
 const vids = [$('#vA'), $('#vB')];
-let cur = 0, bag = [], last = -1, inCall = false;
-function shuffle(a){ for (let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+let cur = 0, bag = [], last = -1, inCall = false, playlist = [];
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function nextIndex(){
   if (!bag.length){
-    bag = shuffle(clips.map((_,i) => i));
-    if (bag.length > 1 && bag[bag.length-1] === last) [bag[0], bag[bag.length-1]] = [bag[bag.length-1], bag[0]];
+    bag = shuffle(playlist.map((_, i) => i));
+    if (bag.length > 1 && bag[bag.length - 1] === last) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
   }
   last = bag.pop(); return last;
 }
-function loadInto(el){ el.src = clips[nextIndex()].url; el.load(); }
+function loadInto(el){ el.src = playlist[nextIndex()].url; el.load(); }
 function prepareClips(){
   bag = []; last = -1; cur = 0;
   loadInto(vids[0]); loadInto(vids[1]);
@@ -427,16 +781,16 @@ function prepareClips(){
 }
 function unlockVideos(){
   // Called inside a tap so the phone allows sound later.
-  vids.forEach(v => { const p = v.play(); if (p) p.then(() => { v.pause(); v.currentTime = 0; }).catch(()=>{}); });
+  vids.forEach(v => { const p = v.play(); if (p) p.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {}); });
 }
 function playCurrent(){
-  const el = vids[cur]; el.classList.add('on'); vids[1-cur].classList.remove('on');
+  const el = vids[cur]; el.classList.add('on'); vids[1 - cur].classList.remove('on');
   el.currentTime = 0; el.play().catch(() => {});
 }
 function advance(){
   if (!inCall) return;
   const old = vids[cur]; cur = 1 - cur;
-  const el = vids[cur]; el.currentTime = 0; el.play().catch(()=>{});
+  const el = vids[cur]; el.currentTime = 0; el.play().catch(() => {});
   el.classList.add('on'); old.classList.remove('on');
   old.pause(); setTimeout(() => loadInto(old), 250);
 }
@@ -447,37 +801,59 @@ vids.forEach(v => v.addEventListener('ended', () => {
 }));
 
 /* ---------- call flow ---------- */
-let pendingT = null, connectT = null, timerT = null, startedAt = 0, missedT = null;
-$('#goBtn').onclick = async () => {
-  if (!clips.length) return;
-  audio(); goFull(); keepAwake();
-  prepareClips(); unlockVideos();
-  await startCam();                               // asks for camera permission now, while you hold the phone
-  const d = parseInt(S.delay, 10) * 1000;
-  idle();
-  clearTimeout(pendingT);
-  pendingT = setTimeout(beginRinging, d);
-};
+let cc = null, callKind = 'out', pendingT = null, connectT = null, timerT = null, startedAt = 0, missedT = null, endedT = null, clockT = null, starting = false;
+function setLast(c, type){ c.last = {type, t: Date.now()}; saveContact(c); }
+function paintCall(){
+  ['#ringAv', '#connAv', '#endAv'].forEach(s => paintAv($(s), cc));
+  $('#ringBg').style.backgroundImage = cc.photoUrl ? `url("${cc.photoUrl}")` : '';
+  ['#ringName', '#callName', '#endName'].forEach(s => $(s).textContent = nameOf(cc));
+}
+function clearTimers(){ [pendingT, connectT, missedT, endedT].forEach(clearTimeout); clearInterval(timerT); clearInterval(clockT); }
+
+function callNow(c){ startCall(c, 'out', 0); }
+function getCallFrom(c, secs){ startCall(c, 'in', secs); }
+
+async function startCall(c, kind, delay){
+  if (starting) return;
+  const list = clipsFor(c);
+  if (!list.length){ toast('Add video clips for ' + nameOf(c) + ' first'); gate(() => openEdit(c, false)); return; }
+  starting = true;
+  cc = c; callKind = kind; playlist = list;
+  clearTimers();
+  audio(); goFull(); keepAwake(); prepareClips(); unlockVideos();
+  paintCall();
+  await startCam();                       // asks for camera permission now, while you hold the phone
+  starting = false;
+  if (delay > 0){
+    show('idle');
+    const tick = () => { const d = new Date(); $('#idleClock').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    tick(); clockT = setInterval(tick, 10000);
+    pendingT = setTimeout(beginRinging, delay * 1000);
+  } else beginRinging();
+}
 function beginRinging(){
+  clearInterval(clockT);
   show('ringing');
-  const incoming = S.style === 'incoming';
+  const incoming = callKind === 'in';
   $('#acceptBtn').hidden = !incoming;
   $('#declineLbl').textContent = incoming ? 'Decline' : 'End';
   $('#ringWhat').textContent = incoming ? 'Incoming video call' : 'Calling…';
-  startRing(incoming ? 'incoming' : 'outgoing');
+  startRing(incoming ? 'in' : 'out');
   clearTimeout(missedT); clearTimeout(connectT);
   if (incoming){
-    missedT = setTimeout(() => { stopRing(); idle(); }, 60000);
+    missedT = setTimeout(() => { setLast(cc, 'missed'); goHome(); }, 60000);
   } else {
-    setTimeout(() => { if (!$('#ringing').hidden) $('#ringWhat').textContent = 'Ringing…'; }, 1500);
-    connectT = setTimeout(connectCall, 4000 + Math.random()*3000);
+    setLast(cc, 'out');
+    setTimeout(() => { if (curScreen === 'ringing') $('#ringWhat').textContent = 'Ringing…'; }, 1500);
+    connectT = setTimeout(connectCall, 4000 + Math.random() * 3000);
   }
 }
 $('#acceptBtn').onclick = () => { unlockVideos(); audio(); goFull(); connectCall(); };
-$('#declineBtn').onclick = () => { clearTimeout(connectT); clearTimeout(missedT); stopRing(); idle(); };
+$('#declineBtn').onclick = () => { if (callKind === 'in') setLast(cc, 'missed'); goHome(); };
 
 function connectCall(){
   clearTimeout(missedT); clearTimeout(connectT); stopRing();
+  if (callKind === 'in') setLast(cc, 'in');
   show('call'); inCall = true;
   $('#connecting').classList.remove('gone');
   $('#callTime').textContent = 'Connecting…';
@@ -489,21 +865,28 @@ function connectCall(){
     $('#connecting').classList.add('gone');
     startedAt = Date.now();
     clearInterval(timerT);
-    timerT = setInterval(() => { $('#callTime').textContent = fmt((Date.now()-startedAt)/1000); }, 500);
+    timerT = setInterval(() => { $('#callTime').textContent = fmt((Date.now() - startedAt) / 1000); }, 500);
     $('#callTime').textContent = '0:00';
-  }, 1200 + Math.random()*800);
+  }, 1200 + Math.random() * 800);
 }
 function endCall(){
   if (!inCall) return;
   inCall = false; clearInterval(timerT);
   vids.forEach(v => { v.pause(); v.classList.remove('on'); });
-  const dur = startedAt ? (Date.now() - startedAt)/1000 : 0; startedAt = 0;
+  const dur = startedAt ? (Date.now() - startedAt) / 1000 : 0; startedAt = 0;
   stopCam();
   $('#endWhat').textContent = dur ? 'Call ended · ' + fmt(dur) : 'Call ended';
   show('ended');
-  setTimeout(() => { if (!$('#ended').hidden) idle(); }, 3000);
+  endedT = setTimeout(() => { if (curScreen === 'ended') goHome(); }, 2500);
 }
 $('#endBtn').onclick = endCall;
+function goHome(){
+  clearTimers(); stopRing(); inCall = false; starting = false; startedAt = 0;
+  vids.forEach(v => { v.pause(); v.classList.remove('on'); });
+  stopCam(); releaseWake();
+  try { document.fullscreenElement && document.exitFullscreen(); } catch(e){}
+  renderHome(); show('home');
+}
 
 /* in-call buttons */
 $('#flipBtn').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); pokeUI(); };
@@ -519,7 +902,7 @@ $('#call').addEventListener('click', e => {
   if (now - lastTap < 320){ lastTap = 0; advance(); return; }
   lastTap = now;
   const el = vids[cur];
-  if (inCall && el.paused && !el.ended && $('#connecting').classList.contains('gone')) el.play().catch(()=>{});
+  if (inCall && el.paused && !el.ended && $('#connecting').classList.contains('gone')) el.play().catch(() => {});
   pokeUI();
 });
 
@@ -545,37 +928,41 @@ $('#call').addEventListener('click', e => {
   pip.addEventListener('pointerup', up); pip.addEventListener('pointercancel', up);
 })();
 
-/* secret: hold top-left corner 2s to return to setup */
+/* secret: hold top-left corner 2s during a call to cancel it and go home */
 (() => {
   const s = $('#secret'); let t = null;
-  s.addEventListener('pointerdown', e => { e.preventDefault(); t = setTimeout(backToSetup, 2000); });
-  ['pointerup','pointerleave','pointercancel'].forEach(ev => s.addEventListener(ev, () => clearTimeout(t)));
+  s.addEventListener('pointerdown', e => { e.preventDefault(); t = setTimeout(goHome, 2000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => s.addEventListener(ev, () => clearTimeout(t)));
   s.addEventListener('contextmenu', e => e.preventDefault());
 })();
-function backToSetup(){
-  clearTimeout(pendingT); clearTimeout(connectT); clearTimeout(missedT); clearInterval(clockT);
-  stopRing(); inCall = false; clearInterval(timerT);
-  vids.forEach(v => { v.pause(); v.classList.remove('on'); });
-  stopCam();
-  try { document.fullscreenElement && document.exitFullscreen(); } catch(e){}
-  show('setup');
-}
 
 /* ---------- boot ---------- */
 (async () => {
-  paintAll(); renderClips();
+  renderHome(); renderSettings(); show('home');
   try {
     db = await openDB();
-    const rows = await idb('clips','readonly', s => s.getAll());
-    rows.sort((a,b) => a.added - b.added);
-    clips = rows.map(r => ({id:r.id, name:r.name, blob:r.blob, url:URL.createObjectURL(r.blob)}));
-    const ph = await idb('kv','readonly', s => s.get('photo'));
-    if (ph) photoUrl = URL.createObjectURL(ph);
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+    const [rows, clipRows, photo] = await Promise.all([
+      idb('contacts', 'readonly', s => s.getAll()),
+      idb('clips', 'readonly', s => s.getAll()),
+      idb('kv', 'readonly', s => s.get('photo'))
+    ]);
+    // One-time upgrade from the old single-contact version: turn its caller, photo and clips into the first contact.
+    const orphans = clipRows.filter(r => !r.contactId);
+    if (!rows.length && (orphans.length || photo)){
+      const m = {id: uid(), name: legacyName || 'Teacher', photo: photo || null, added: Date.now(), last: null};
+      await idb('contacts', 'readwrite', s => s.put(m)); rows.push(m);
+      for (const r of orphans){ r.contactId = m.id; await idb('clips', 'readwrite', s => s.put(r)); }
+      await safe(() => idb('kv', 'readwrite', s => s.delete('photo')));
+    }
+    contacts = rows.map(r => ({id:r.id, name:r.name || '', photo:r.photo || null, photoUrl:r.photo ? URL.createObjectURL(r.photo) : '', added:r.added || 0, last:r.last || null}));
+    allClips = clipRows.filter(r => r.contactId && contacts.some(c => c.id === r.contactId))
+      .sort((a, b) => (a.added || 0) - (b.added || 0))
+      .map(r => ({id:r.id, contactId:r.contactId, name:r.name, blob:r.blob, url:URL.createObjectURL(r.blob)}));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch(e){
-    $('#saveMsg').textContent = "Clips can't be saved on this phone right now, so they'll only work until the app is closed.";
+    toast("Contacts can't be saved on this phone right now, so they'll only last until the app is closed.");
   }
-  paintAll(); renderClips();
+  renderHome();
 })();
 })();
 </script>
