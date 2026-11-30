@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Video Call</title>
+<title>WhatsUp</title>
 <style>
 /* Layout: one full-screen "screen" at a time. App pages follow the phone's light/dark theme like a messenger;
    ringing and in-call screens are always dark. */
@@ -38,6 +38,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .appbar{display:flex;align-items:center;gap:8px;min-height:60px;background:var(--bar);
   padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));flex:none}
 .appbar h1{font-size:23px;font-weight:600;margin:0;flex:1;color:var(--title);letter-spacing:-.01em}
+.appbar .logo{width:34px;height:34px;flex:none;margin-right:-2px}
 .appbar h2{font-size:20px;font-weight:500;margin:0;flex:1}
 .appbar.sub{padding-left:max(4px,env(safe-area-inset-left,0px))}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--fg)}
@@ -222,13 +223,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <symbol id="i-person" viewBox="0 0 212 212"><path fill="currentColor" d="M106 105c17 0 31-14 31-31s-14-31-31-31-31 14-31 31 14 31 31 31zm0 15c-28 0-62 14-62 41v9c0 3 3 6 6 6h112c3 0 6-3 6-6v-9c0-27-34-41-62-41z"/></symbol>
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.2L15 3H9L7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></symbol>
+    <symbol id="i-logo" viewBox="6 8 92 92">
+      <clipPath id="logoClip"><path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6Z"/></clipPath>
+      <path d="M12 14L57.46 18.16A38 38 0 1 1 16.16 59.46Z" fill="var(--green)" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/>
+      <g transform="translate(36.3 38.3) scale(.55)">
+        <path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6ZM19 16A3 3 0 0 0 16 19V45A3 3 0 0 0 19 48H45A3 3 0 0 0 48 45V19A3 3 0 0 0 45 16Z" fill="var(--green-ink)" fill-rule="evenodd"/>
+        <g clip-path="url(#logoClip)"><path d="M0 64L64 0" stroke="var(--green-ink)" stroke-width="10"/></g>
+      </g>
+    </symbol>
   </defs>
 </svg>
 
 <!-- HOME -->
 <section id="home" class="screen">
   <header class="appbar">
-    <h1>Video Call</h1>
+    <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <h1>WhatsUp</h1>
     <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
   </header>
   <div class="scroll">
