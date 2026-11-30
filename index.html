@@ -241,13 +241,24 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 
 .nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--navbg);
   padding:10px max(4px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(4px,env(safe-area-inset-left,0px))}
-.nb{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--fg);border-radius:14px;padding:2px 0}
-.nb .pillw{position:relative;width:62px;height:32px;display:grid;place-items:center;border-radius:16px}
-.nb .pillw::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--navpill);transform:scaleX(.35);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.nb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--fg);padding:2px 0;-webkit-tap-highlight-color:transparent;position:relative}
+.nb .pillw{position:relative;width:64px;height:32px;display:grid;place-items:center;border-radius:16px}
+.nb .pillw::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--navpill);transform:scaleX(.3);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .nb[aria-selected=true] .pillw::before{transform:none;opacity:1}
-.nb .pillw .ic{position:relative;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.nb[aria-selected=true] .pillw .ic{transform:scale(1.08)}
+.nb:active:not([aria-selected=true]) .pillw::before{transform:scaleX(.75);opacity:.45;transition-duration:.12s}
+.nb .pr{position:absolute;inset:0;border-radius:16px;overflow:hidden;pointer-events:none}
+.nb .pillw .ic{grid-area:1/1;position:relative;transition:opacity .2s,transform .28s cubic-bezier(.3,1.4,.5,1)}
+.nb .if{opacity:0;transform:scale(.7)}
+.nb[aria-selected=true] .if{opacity:1;transform:none}
+.nb[aria-selected=true] .io{opacity:0;transform:scale(.7)}
 .nb[aria-selected=true]{font-weight:700}
+.fin{animation:fadein .22s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.fab.out{transform:scale(.3);opacity:0;transition:transform .11s ease-in,opacity .11s ease-in}
+.pane.enter-r{animation:paneR .3s cubic-bezier(.2,.8,.2,1) both}
+.pane.enter-l{animation:paneL .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes paneR{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes paneL{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 .badge{position:absolute;top:-5px;right:4px;min-width:18px;height:18px;border-radius:9px;background:var(--green);color:var(--green-ink);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;font-style:normal}
 .badge:empty{display:none}
 
@@ -295,7 +306,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .sechead{font-size:17px;font-weight:700;padding:16px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
 .ring-av{padding:2px;border-radius:50%;background:conic-gradient(var(--green) 0 62%,transparent 62% 66%,var(--green) 66% 100%)}
 .ring-av .av{border:3px solid var(--bg);width:52px;height:52px}
-@media (prefers-reduced-motion:reduce){.track{transition-duration:.01s!important}.tabs.boot .pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.pane.enter-r,.pane.enter-l,.fin{animation:none!important}.track{transition-duration:.01s!important}.tabs.boot .pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
 .mv{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
 .mv svg{width:22px;height:22px}.mv.up svg{transform:rotate(90deg)}.mv.dn svg{transform:rotate(-90deg)}
 .mv:disabled{opacity:.25}.mv:active{background:var(--press)}
@@ -326,6 +337,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.2L15 3H9L7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
+    <symbol id="i-chat-o" viewBox="0 0 24 24"><path d="M4 4h16v12H5.17L4 17.17V4m0-2c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H4zm2 10h12v2H6v-2zm0-3h12v2H6V9zm0-3h12v2H6V6z"/></symbol>
+    <symbol id="i-status-o" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="9 3"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-people-o" viewBox="0 0 24 24"><path d="M16.5 13c-1.2 0-3.07.34-4.5 1-1.43-.67-3.3-1-4.5-1C5.33 13 1 14.08 1 16.25V19h22v-2.75c0-2.17-4.33-3.25-6.5-3.25zm-4 4.5h-10v-1.25c0-.54 2.56-1.75 5-1.75s5 1.21 5 1.75v1.25zm9 0H14v-1.25c0-.46-.2-.86-.52-1.22.88-.3 1.96-.53 3.02-.53 2.44 0 5 1.21 5 1.75v1.25zM7.5 12c1.93 0 3.5-1.57 3.5-3.5S9.43 5 7.5 5 4 6.57 4 8.5 5.57 12 7.5 12zm0-5.5c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm9 5.5c1.93 0 3.5-1.57 3.5-3.5S18.43 5 16.5 5 13 6.57 13 8.5s1.57 3.5 3.5 3.5zm0-5.5c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2z"/></symbol>
+    <symbol id="i-phone-o" viewBox="0 0 24 24"><path d="M6.54 5c.06.89.21 1.76.45 2.59l-1.2 1.2c-.41-1.2-.67-2.47-.76-3.79h1.51m9.86 12.02c.85.24 1.72.39 2.6.45v1.49c-1.32-.09-2.59-.35-3.8-.75l1.2-1.19M7.5 3H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.49c0-.55-.45-1-1-1-1.24 0-2.45-.2-3.57-.57-.1-.04-.21-.05-.31-.05-.26 0-.51.1-.71.29l-2.2 2.2c-2.83-1.45-5.15-3.76-6.59-6.59l2.2-2.2c.28-.28.36-.67.25-1.02C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1z"/></symbol>
+    <symbol id="i-camera-o" viewBox="0 0 24 24"><path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h4.05l1.83-2h4.24l1.83 2H20v12zM12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></symbol>
     <symbol id="i-newchat" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9h-4v4h-2v-4H7V9h4V5h2v4h4v2z"/></symbol>
     <symbol id="i-status" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="9 3"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -354,7 +370,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 <section id="home" class="screen">
   <header class="appbar" id="homeBar">
     <h1 id="homeTitle" class="big">WhatsUp</h1>
-    <button class="iconbtn rp" id="hCam" aria-label="Camera"><svg class="ic"><use href="#i-camera"/></svg></button>
+    <button class="iconbtn rp" id="hCam" aria-label="Camera"><svg class="ic"><use href="#i-camera-o"/></svg></button>
     <button class="iconbtn rp" id="hSearch" aria-label="Search" hidden><svg class="ic"><use href="#i-search"/></svg></button>
     <button class="iconbtn rp" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
   </header>
@@ -416,10 +432,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
   </div>
 
   <nav class="nav" id="nav" role="tablist">
-    <button class="nb rp" role="tab" data-tab="chats" aria-selected="true"><span class="pillw"><svg class="ic"><use href="#i-chat"/></svg><b class="badge" id="navBadge"></b></span><span>Chats</span></button>
-    <button class="nb rp" role="tab" data-tab="updates" aria-selected="false"><span class="pillw"><svg class="ic"><use href="#i-status"/></svg></span><span>Updates</span></button>
-    <button class="nb rp" role="tab" data-tab="communities" aria-selected="false"><span class="pillw"><svg class="ic"><use href="#i-people"/></svg></span><span>Communities</span></button>
-    <button class="nb rp" role="tab" data-tab="calls" aria-selected="false"><span class="pillw"><svg class="ic"><use href="#i-phone"/></svg></span><span>Calls</span></button>
+    <button class="nb" role="tab" data-tab="chats" aria-selected="true"><span class="pillw"><span class="pr"></span><svg class="ic io"><use href="#i-chat-o"/></svg><svg class="ic if"><use href="#i-chat"/></svg><b class="badge" id="navBadge"></b></span><span>Chats</span></button>
+    <button class="nb" role="tab" data-tab="updates" aria-selected="false"><span class="pillw"><span class="pr"></span><svg class="ic io"><use href="#i-status-o"/></svg><svg class="ic if"><use href="#i-status"/></svg></span><span>Updates</span></button>
+    <button class="nb" role="tab" data-tab="communities" aria-selected="false"><span class="pillw"><span class="pr"></span><svg class="ic io"><use href="#i-people-o"/></svg><svg class="ic if"><use href="#i-people"/></svg></span><span>Communities</span></button>
+    <button class="nb" role="tab" data-tab="calls" aria-selected="false"><span class="pillw"><span class="pr"></span><svg class="ic io"><use href="#i-phone-o"/></svg><svg class="ic if"><use href="#i-phone"/></svg></span><span>Calls</span></button>
   </nav>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -905,30 +921,50 @@ function renderStatic(){
 }
 
 /* ----- tabs: tap or swipe ----- */
-function paintTab(name){
-  TABS.forEach(t => document.querySelector('.nb[data-tab="' + t + '"]').setAttribute('aria-selected', String(t === name)));
-  $('#hCam').hidden = name !== 'chats';
-  $('#hSearch').hidden = name !== 'updates' && name !== 'calls';
+function reveal(el, on){
+  if (!on){ el.hidden = true; el.classList.remove('fin'); return; }
+  if (el.hidden){ el.hidden = false; el.classList.remove('fin'); void el.offsetWidth; el.classList.add('fin'); }
+}
+function paintFab(name){
   const f = FAB[name]; $('#fab').hidden = !f;
   if (f){ $('#fabIc').innerHTML = '<use href="#' + f + '"/>'; $('#fab').setAttribute('aria-label', name === 'calls' ? 'Manage contacts' : name === 'chats' ? 'New chat' : 'New'); }
 }
-function setTab(name, instant){
+function paintTab(name, keepFab){
+  TABS.forEach(t => document.querySelector('.nb[data-tab="' + t + '"]').setAttribute('aria-selected', String(t === name)));
+  reveal($('#hCam'), name === 'chats');
+  reveal($('#hSearch'), name === 'updates' || name === 'calls');
+  if (!keepFab) paintFab(name);
+}
+let fabT = 0;
+function setTab(name, instant, tapped){
   const i = TABS.indexOf(name); if (i < 0) return;
-  const changed = name !== tab; tab = name;
-  if (instant){ track.classList.add('dragging'); }
+  const prev = tab, changed = name !== tab; tab = name;
+  // Tapping a tab that is not next door fades the new tab in from its side, instead of sliding past the tabs in between.
+  const far = !!tapped && changed && Math.abs(i - TABS.indexOf(prev)) > 1;
+  if (instant || far){ track.classList.add('dragging'); }
   track.style.setProperty('--idx', i); track.style.setProperty('--drag', '0px');
-  if (instant){ void track.offsetWidth; track.classList.remove('dragging'); }
+  if (instant || far){ void track.offsetWidth; track.classList.remove('dragging'); }
   TABS.forEach(t => $('#pane-' + t).classList.toggle('on', t === name));
+  if (far){
+    const pane = $('#pane-' + name), cls = i > TABS.indexOf(prev) ? 'enter-r' : 'enter-l';
+    pane.classList.remove('enter-r', 'enter-l'); void pane.offsetWidth; pane.classList.add(cls);
+    setTimeout(() => pane.classList.remove(cls), 340);
+  }
   if (changed){
     const h = $('#homeTitle'); h.classList.add('swap');
-    setTimeout(() => { h.textContent = TITLES[tab]; h.classList.toggle('big', tab === 'chats'); h.classList.toggle('plain', tab !== 'chats'); h.classList.remove('swap'); }, instant ? 0 : 140);
+    setTimeout(() => { h.textContent = TITLES[tab]; h.classList.toggle('big', tab === 'chats'); h.classList.toggle('plain', tab !== 'chats'); h.classList.remove('swap'); }, instant ? 0 : 120);
   }
-  paintTab(name);
-  const fab = $('#fab'); fab.classList.remove('pop'); void fab.offsetWidth; if (!fab.hidden) fab.classList.add('pop');
+  paintTab(name, true);
+  // The round button shrinks away, changes its icon while hidden, then pops back, so it never changes in plain view.
+  const fab = $('#fab'); clearTimeout(fabT);
+  if (changed && !instant){
+    fab.classList.remove('pop'); fab.classList.add('out');
+    fabT = setTimeout(() => { fab.classList.remove('out'); paintFab(name); if (!fab.hidden){ void fab.offsetWidth; fab.classList.add('pop'); } }, 120);
+  } else { fab.classList.remove('out'); paintFab(name); }
   if (name === 'calls') renderHome();
   checkUpdate(false);
 }
-document.querySelectorAll('.nb').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.querySelectorAll('.nb').forEach(b => b.onclick = () => setTab(b.dataset.tab, false, true));
 
 let noClickUntil = 0;
 document.addEventListener('click', e => { if (Date.now() < noClickUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
@@ -968,7 +1004,8 @@ document.addEventListener('click', e => { if (Date.now() < noClickUntil){ e.stop
 
 /* touch ripple on anything that is meant to feel pressable */
 document.addEventListener('pointerdown', e => {
-  const t = e.target.closest && e.target.closest('.rp'); if (!t) return;
+  let t = e.target.closest && e.target.closest('.rp, .nb'); if (!t) return;
+  if (t.classList.contains('nb')) t = t.querySelector('.pr') || t;
   const r = t.getBoundingClientRect(), dd = Math.max(r.width, r.height) * 2;
   const sp = mk('span', 'rip'); sp.style.width = sp.style.height = dd + 'px';
   sp.style.left = (e.clientX - r.left - dd / 2) + 'px'; sp.style.top = (e.clientY - r.top - dd / 2) + 'px';

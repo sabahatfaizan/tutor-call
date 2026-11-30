@@ -43,18 +43,18 @@ def png(svg, px, path):
 
 res = 'android-icons/res'
 # Adaptive icon: green background colour + white bubble and mark, kept inside the safe zone.
-fg = canvas(108, None, 'none', WHITE, WHITE, 0.58)
+fg = canvas(108, None, 'none', WHITE, WHITE, 0.46)
 for d, px in [('mdpi',108),('hdpi',162),('xhdpi',216),('xxhdpi',324),('xxxhdpi',432)]:
     png(fg, px, f'{res}/mipmap-{d}/ic_launcher_foreground.png')
 # Older phones: the whole icon as one picture.
-sq = canvas(100, GREEN, 'square', WHITE, WHITE, 0.66)
-rd = canvas(100, GREEN, 'circle', WHITE, WHITE, 0.58)
+sq = canvas(100, GREEN, 'square', WHITE, WHITE, 0.54)
+rd = canvas(100, GREEN, 'circle', WHITE, WHITE, 0.46)
 for d, px in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
     png(sq, px, f'{res}/mipmap-{d}/ic_launcher.png')
     png(rd, px, f'{res}/mipmap-{d}/ic_launcher_round.png')
 open(f'{res}/values/ic_launcher_background.xml','w').write(
     f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{GREEN.upper()}</color>\n</resources>\n')
 # Preview + a standalone logo file
-png(canvas(100, GREEN, 'square', WHITE, WHITE, 0.66), 512, 'brand/whatsup-icon-512.png')
-open('brand/whatsup-logo.svg','w').write(canvas(100, GREEN, 'square', WHITE, WHITE, 0.66))
+png(canvas(100, GREEN, 'square', WHITE, WHITE, 0.54), 512, 'brand/whatsup-icon-512.png')
+open('brand/whatsup-logo.svg','w').write(canvas(100, GREEN, 'square', WHITE, WHITE, 0.54))
 print('ok')
