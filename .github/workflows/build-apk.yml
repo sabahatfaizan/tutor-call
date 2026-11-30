@@ -1,0 +1,138 @@
+name: Build Video Call APK
+
+# Wraps index.html in an Android app with Capacitor (the same way as Cznnect) and publishes it to a
+# rolling release, so the newest APK is always at:
+# https://github.com/sabahatfaizan/tutor-call/releases/download/latest-apk/video-call.apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Prepare the web app
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.sabahatfaizan.tutorcall",
+            "appName": "Video Call",
+            "webDir": "www",
+            "backgroundColor": "#000000"
+          }
+          JSON
+          [ -f package.json ] || echo '{"name":"tutor-call","private":true,"version":"1.0.0"}' > package.json
+
+      - name: Install Capacitor
+        run: npm install @capacitor/core @capacitor/android @capacitor/cli
+
+      - name: Create Android wrapper
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Add camera permission, portrait lock, icons and the custom MainActivity
+        run: |
+          cp -r android-icons/res/. android/app/src/main/res/
+          mkdir -p android/app/src/main/java/com/sabahatfaizan/tutorcall
+          cp android-native/MainActivity.java android/app/src/main/java/com/sabahatfaizan/tutorcall/MainActivity.java
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          lines = [
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.VIBRATE" />',
+              '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+              '<uses-feature android:name="android.hardware.camera.front" android:required="false" />',
+          ]
+          need = [l for l in lines if l.split('"')[1] not in s]
+          if need:
+              s = s.replace('<application', '\n    '.join(need) + '\n\n    <application', 1)
+          if 'screenOrientation' not in s:
+              s, n = re.subn(r'(android:name="[^"]*MainActivity")', r'\1\n            android:screenOrientation="portrait"', s, count=1)
+              assert n == 1, 'MainActivity not found in AndroidManifest.xml'
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          grep -n "uses-permission\|uses-feature\|screenOrientation" android/app/src/main/AndroidManifest.xml
+          grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
+
+      - name: Sign with the fixed key and raise the version
+        # A fixed key plus a version number that rises each build lets a new APK install over the old one.
+        run: |
+          cp android-native/tutorcall.keystore android/app/tutorcall.keystore
+          python3 - <<'PY'
+          import os, re
+          n = os.environ['GITHUB_RUN_NUMBER']
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + n, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.0.' + n + '"', s, count=1)
+          block = """
+              signingConfigs {
+                  debug {
+                      storeFile file('tutorcall.keystore')
+                      storePassword 'android'
+                      keyAlias 'tutorcall'
+                      keyPassword 'android'
+                  }
+              }
+          """
+          assert 'buildTypes {' in s, 'buildTypes not found in build.gradle'
+          s = s.replace('buildTypes {', block.strip('\n') + '\n    buildTypes {', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          grep -n "versionCode\|versionName\|tutorcall.keystore" android/app/build.gradle
+
+      - name: Build APK
+        run: |
+          cd android
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug && exit 0
+            echo "Build attempt $attempt failed."
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 45))
+          done
+          exit 1
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: video-call-apk-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publish to the latest-apk release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk video-call.apk
+          if ! gh release view latest-apk >/dev/null 2>&1; then
+            gh release create latest-apk --title "Latest Video Call APK" --notes "Always the newest build." --target "$GITHUB_SHA"
+          fi
+          gh release upload latest-apk video-call.apk --clobber
+          gh release edit latest-apk --notes "Build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})."
