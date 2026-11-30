@@ -5,41 +5,109 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.io.File;
 
 import com.getcapacitor.BridgeActivity;
 
 // Copied over Capacitor's generated MainActivity by the APK build.
-// Keeps the screen on, hides the status and navigation bars so the call looks full-screen,
-// and lets the tutor's clips play with sound.
+// Normal screens keep Android's own status and navigation bars (the page is padded so nothing hides behind them);
+// calls go full-screen with the screen kept on. The page switches between the two through "TCNative.bars".
 // Also gives the page a small "TCNative" helper for app updates: its build number, downloading the newest APK
-// from this repo's latest-apk release, and opening the browser or the Downloads app.
+// from this repo's latest-apk release, and opening the browser or the Downloads app. The phone's Back button is
+// handed to the page first, so it steps back through screens instead of closing the app.
 public class MainActivity extends BridgeActivity {
     private static final String APK_PREFIX = "https://github.com/sabahatfaizan/tutor-call/releases/download/latest-apk/";
+
+    private boolean immersive = false;
+    private boolean lightBars = false;
+    private int barColour = 0xFF0A0F14;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Draw edge to edge on every Android version, then pad the content by the bars ourselves.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        final View content = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(content, new androidx.core.view.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(View v, WindowInsetsCompat insets) {
+                if (immersive) {
+                    v.setPadding(0, 0, 0, 0);
+                    return insets;
+                }
+                Insets b = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsetsCompat.CONSUMED;
+            }
+        });
         if (getBridge() != null) {
             WebView web = getBridge().getWebView();
             if (web != null) {
                 web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                web.getSettings().setTextZoom(100);   // the app's own text sizes, whatever the phone's font scale
                 web.setBackgroundColor(0xFF000000);
                 web.addJavascriptInterface(new Updater(), "TCNative");
             }
         }
-        hideBars();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView w = getBridge() != null ? getBridge().getWebView() : null;
+                if (w == null) { moveTaskToBack(true); return; }
+                w.evaluateJavascript("(function(){try{return window.__back?window.__back():false}catch(e){return false}})()",
+                    new android.webkit.ValueCallback<String>() {
+                        @Override public void onReceiveValue(String v) {
+                            if (!"true".equals(v)) moveTaskToBack(true);
+                        }
+                    });
+            }
+        });
+        applyBars();
+        ViewCompat.requestApplyInsets(content);
         cleanOldApks();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyBars() {
+        Window win = getWindow();
+        win.setBackgroundDrawable(new ColorDrawable(barColour));
+        try {
+            win.setStatusBarColor(barColour);
+            win.setNavigationBarColor(barColour);
+        } catch (Exception ignored) { }
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(win, win.getDecorView());
+        if (c == null) return;
+        c.setAppearanceLightStatusBars(lightBars);
+        c.setAppearanceLightNavigationBars(lightBars);
+        if (immersive) {
+            c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsetsCompat.Type.systemBars());
+            win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            c.show(WindowInsetsCompat.Type.systemBars());
+            win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        View content = findViewById(android.R.id.content);
+        if (content != null) ViewCompat.requestApplyInsets(content);
     }
 
     // Removes update files left from earlier builds once they are installed.
@@ -151,22 +219,34 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {
             }
         }
+
+        // The page tells us which look the phone's bars should have. immersive = full-screen call (bars hidden,
+        // screen kept on); otherwise the normal Android status and navigation bars are shown, like any other app.
+        @JavascriptInterface
+        public void bars(final boolean immersiveMode, final String colour, final boolean lightBackground) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try { barColour = Color.parseColor(colour); } catch (Exception ignored) { }
+                    immersive = immersiveMode;
+                    lightBars = lightBackground;
+                    applyBars();
+                }
+            });
+        }
+
+        // Back at the very first screen: send the app to the background (like WhatsApp), keeping everything as it is.
+        @JavascriptInterface
+        public void minimize() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { moveTaskToBack(true); }
+            });
+        }
     }
+
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideBars();
-    }
-
-    @SuppressWarnings("deprecation")
-    private void hideBars() {
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        if (hasFocus) applyBars();
     }
 }

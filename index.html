@@ -26,6 +26,7 @@
   --avatar:#6a7175; --avatar-ink:#cfd4d6; --sheet:#1f2c34; --input:#2a3942; color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;
   -webkit-user-select:none;user-select:none;overscroll-behavior:none}
 [hidden]{display:none!important}
@@ -55,13 +56,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 
 /* ---------- contact rows ---------- */
 .row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
-  padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+  padding:12px max(12px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
 .row:active{background:var(--press)}
-.row .av{width:52px;height:52px}
+.row .av{width:50px;height:50px}
 .row .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.row .nm{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm{font-size:16.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .sub{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
 .row .sub svg{width:16px;height:16px;flex:none}
+.row .sub .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .end{color:var(--green);width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
 .row .end:active{background:var(--press)}
 .arrow-out,.arrow-in{fill:var(--green)} .arrow-missed{fill:var(--red)}
@@ -109,7 +111,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .link.danger{color:var(--red)}
 .field{display:flex;flex-direction:column;gap:6px}
 .field>span{font-size:13px;color:var(--muted)}
-.field input[type=text],.field select,.field input[type=password]{width:100%;background:var(--input);border:0;border-bottom:2px solid var(--green);color:var(--fg);border-radius:8px 8px 0 0;padding:12px;font-size:17px}
+.field input[type=text],.field input[type=number],.field select,.field input[type=password]{width:100%;background:var(--input);border:0;border-bottom:2px solid var(--green);color:var(--fg);border-radius:8px 8px 0 0;padding:12px;font-size:17px}
 .group{display:flex;flex-direction:column;gap:8px}
 .group h3{font-size:14px;color:var(--muted);font-weight:600;margin:0;display:flex;justify-content:space-between}
 .clip{display:grid;grid-template-columns:80px 1fr auto;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:8px}
@@ -220,17 +222,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 @media (prefers-reduced-motion:reduce){#acceptBtn .c,.sheet{animation:none}}
 
 /* ---------- home: tabs, nav, dummy lists ---------- */
-.appbar h1.big{font-size:29px;font-weight:700;letter-spacing:-.02em;color:var(--fg);transition:opacity .16s,transform .22s}
+.appbar h1.big{font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--fg);transition:opacity .16s,transform .22s}
 .appbar h1.plain{font-weight:400}
 .appbar h1.swap{opacity:0;transform:translateY(-4px)}
 #home{overflow:hidden}
 .tabs{position:relative;flex:1;overflow:hidden}
-.pane{position:absolute;inset:0;display:flex;flex-direction:column;visibility:hidden;opacity:0;transform:translateX(var(--dx,24px));
-  transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear .3s}
-.pane.on{visibility:visible;opacity:1;transform:none;transition-delay:0s}
-.tabs .scroll{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
-.stag>*{animation:none}
-.pane.on .stag>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
+/* the four tabs sit side by side on one track; dragging moves the track with the finger */
+.track{position:absolute;top:0;bottom:0;left:0;width:400%;display:flex;touch-action:pan-y;will-change:transform;
+  transform:translate3d(calc(var(--idx,0) * -25% + var(--drag,0px)),0,0);transition:transform .34s cubic-bezier(.22,.8,.2,1)}
+.track.dragging{transition:none}
+.pane{position:relative;flex:0 0 25%;width:25%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.tabs .scroll{padding-bottom:96px}
+.tabs.boot .pane.on .stag>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .rp{position:relative;overflow:hidden}
 .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.14;transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
@@ -238,7 +241,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 
 .nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--navbg);
   padding:10px max(4px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(4px,env(safe-area-inset-left,0px))}
-.nb{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;color:var(--fg);border-radius:14px;padding:2px 0}
+.nb{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--fg);border-radius:14px;padding:2px 0}
 .nb .pillw{position:relative;width:62px;height:32px;display:grid;place-items:center;border-radius:16px}
 .nb .pillw::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--navpill);transform:scaleX(.35);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .nb[aria-selected=true] .pillw::before{transform:none;opacity:1}
@@ -253,10 +256,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .fab{bottom:20px;border-radius:18px;width:60px;height:60px}
 
-.searchpill{margin:6px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));height:48px;border-radius:24px;background:var(--soft);display:flex;align-items:center;gap:14px;padding:0 18px;color:var(--muted);font-size:17px}
+.searchpill{margin:6px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));height:48px;border-radius:24px;background:var(--soft);display:flex;align-items:center;gap:14px;padding:0 18px;color:var(--muted);font-size:16px}
 .chipsrow{display:flex;gap:8px;overflow-x:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));scrollbar-width:none}
 .chipsrow::-webkit-scrollbar{display:none}
-.fchip{flex:none;border:1px solid var(--chipline);border-radius:20px;padding:8px 16px;font-size:15.5px;color:var(--muted);transition:background .2s,color .2s,border-color .2s,transform .15s}
+.fchip{flex:none;border:1px solid var(--chipline);border-radius:20px;padding:8px 16px;font-size:15px;color:var(--muted);transition:background .2s,color .2s,border-color .2s,transform .15s}
 .fchip b{font-weight:400;margin-left:4px}
 .fchip:active{transform:scale(.95)}
 .fchip.on{background:var(--chipon);border-color:transparent;color:var(--chiponinkc)}
@@ -292,7 +295,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .sechead{font-size:17px;font-weight:700;padding:16px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
 .ring-av{padding:2px;border-radius:50%;background:conic-gradient(var(--green) 0 62%,transparent 62% 66%,var(--green) 66% 100%)}
 .ring-av .av{border:3px solid var(--bg);width:52px;height:52px}
-@media (prefers-reduced-motion:reduce){.pane,.pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.track{transition-duration:.01s!important}.tabs.boot .pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
+.mv{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
+.mv svg{width:22px;height:22px}.mv.up svg{transform:rotate(90deg)}.mv.dn svg{transform:rotate(-90deg)}
+.mv:disabled{opacity:.25}.mv:active{background:var(--press)}
+.row .pinic{width:16px;height:16px;fill:var(--muted)}
+.row .mini{display:flex;align-items:center;gap:6px}
+.setrow.flat{padding-left:0;padding-right:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{padding:10px;border-radius:10px;font-weight:600;font-size:15px;color:var(--muted);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--fg)}
 </style>
 </head>
 <body>
@@ -355,17 +367,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <div class="btns" id="updBtns"><button id="updLater">Later</button><button class="go" id="updGo">Update now</button></div>
   </div>
 
-  <div class="tabs" id="tabs">
-    <!-- CHATS: dummy -->
+  <div class="tabs boot" id="tabs">
+    <div class="track" id="track">
+    <!-- CHATS: for show, and you decide what is in the list -->
     <div class="pane on" id="pane-chats">
       <div class="scroll">
         <div class="searchpill rp"><svg class="ic"><use href="#i-search"/></svg><span>Search</span></div>
         <div class="chipsrow" id="chipsRow">
-          <button class="fchip on">All</button>
-          <button class="fchip">Unread <b id="cntUnread"></b></button>
-          <button class="fchip">Favorites</button>
-          <button class="fchip">Groups <b id="cntGroups"></b></button>
-          <button class="fchip">Friends</button>
+          <button class="fchip on" data-f="all">All</button>
+          <button class="fchip" data-f="unread">Unread <b id="cntUnread"></b></button>
+          <button class="fchip" data-f="fav">Favorites</button>
+          <button class="fchip" data-f="groups">Groups <b id="cntGroups"></b></button>
+          <button class="fchip" data-f="friends">Friends</button>
         </div>
         <div class="stag" id="chatList"></div>
       </div>
@@ -398,6 +411,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
         </div>
       </div>
     </div>
+    </div>
     <button class="fab rp" id="fab" aria-label="New"><svg class="ic" id="fabIc"><use href="#i-newchat"/></svg></button>
   </div>
 
@@ -411,6 +425,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
   <div class="scrim" id="scrim" hidden></div>
   <div class="menu" id="menu" hidden>
     <button id="mEdit">Edit contacts</button>
+    <button id="mChats">Edit chats</button>
     <button id="mSettings">Settings</button>
   </div>
 </section>
@@ -478,6 +493,58 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
         <p class="note" id="ecMsg"></p>
       </div>
       <button class="bigdel" id="ecDelete" hidden>Delete contact</button>
+    </div>
+  </div>
+</section>
+
+<!-- EDIT CHATS -->
+<section id="chatManage" class="screen" hidden>
+  <header class="appbar sub">
+    <button class="iconbtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2>Edit chats</h2>
+  </header>
+  <div class="scroll">
+    <div class="pre"><p class="note" style="padding-top:6px">These chats are only for show on the Chats tab. Make the list look however you like. Pinned chats stay on top.</p></div>
+    <div id="chatRows"></div>
+    <div style="padding:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))">
+      <button class="addbtn" id="newChat" style="width:100%"><svg class="ic"><use href="#i-plus"/></svg>New chat</button>
+      <div style="display:flex;justify-content:space-between;padding-top:12px">
+        <button class="link" id="chatReset">Use sample chats</button>
+        <button class="link danger" id="chatClear">Delete all</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EDIT ONE CHAT -->
+<section id="chatEdit" class="screen" hidden>
+  <header class="appbar sub">
+    <button class="iconbtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 id="ceTitle">Edit chat</h2>
+  </header>
+  <div class="scroll">
+    <div class="form">
+      <div class="photo">
+        <div class="av" id="ceAv"></div>
+        <div class="links">
+          <label class="link" for="cePhotoIn" tabindex="0">Change photo</label>
+          <button class="link danger" id="cePhotoDel">Remove</button>
+        </div>
+        <input id="cePhotoIn" type="file" accept="image/*" hidden>
+      </div>
+      <label class="field"><span>Name</span><input id="ceName" type="text" autocomplete="off" placeholder="Person or group name"></label>
+      <div class="field"><span>Type</span>
+        <div class="seg" role="group" aria-label="Type"><button id="ceP" aria-pressed="true">Person</button><button id="ceG" aria-pressed="false">Group</button></div>
+      </div>
+      <label class="field"><span>Last message</span><input id="ceMsg" type="text" autocomplete="off" placeholder="What the preview says"></label>
+      <label class="field"><span>Message kind</span>
+        <select id="ceKind"><option value="text">Text</option><option value="photo">Photo</option><option value="video">Video</option><option value="voice">Voice message</option><option value="link">Link</option></select>
+      </label>
+      <label class="field"><span>Time shown</span><input id="ceTime" type="text" autocomplete="off" placeholder="4:10 PM, Yesterday, Tuesday"></label>
+      <label class="field"><span>Unread messages</span><input id="ceUnread" type="number" inputmode="numeric" min="0" max="999" placeholder="0"></label>
+      <div class="setrow flat"><div class="t">Favorite</div><button class="switch" id="ceFav" role="switch" aria-checked="false" aria-label="Favorite"></button></div>
+      <div class="setrow flat"><div class="t">Pinned to the top</div><button class="switch" id="cePin" role="switch" aria-checked="false" aria-label="Pinned"></button></div>
+      <button class="bigdel" id="ceDelete" hidden>Delete chat</button>
     </div>
   </div>
 </section>
@@ -659,16 +726,28 @@ function downscale(file, max = 512){
 }
 
 /* ---------- screens ---------- */
-const SCREENS = ['home','editList','editContact','settings','pin','idle','ringing','call','ended'];
-const APP = new Set(['home','editList','editContact','settings','pin']);
+const SCREENS = ['home','editList','editContact','chatManage','chatEdit','settings','pin','idle','ringing','call','ended'];
+const APP = new Set(['home','editList','editContact','chatManage','chatEdit','settings','pin']);
+const FULL = new Set(['idle','ringing','call','ended']);   // calls are full-screen; everything else keeps Android's bars
 let curScreen = 'home';
 function show(id){
   SCREENS.forEach(s => $('#' + s).hidden = s !== id);
   $('#secret').hidden = APP.has(id);
   curScreen = id; closeMenu(); closeSheet();
+  nativeBars();
 }
+function nativeBars(){
+  try {
+    const N = window.TCNative; if (!N || !N.bars) return;
+    const light = !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+    const bg = FULL.has(curScreen) ? '#000000' : (getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (light ? '#ffffff' : '#0a0f14'));
+    N.bars(FULL.has(curScreen), bg, FULL.has(curScreen) ? false : light);
+  } catch(e){}
+}
+try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', nativeBars); } catch(e){}
 function goBack(){
   if (curScreen === 'editContact') leaveEdit();
+  else if (curScreen === 'chatEdit') leaveChatEdit();
   else { renderHome(); show('home'); }
 }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = goBack);
@@ -719,57 +798,88 @@ $('#pinCancel').onclick = () => { pinCb = null; if (pinReturn === 'settings'){ s
 function sortedByRecent(){
   return contacts.slice().sort((a, b) => ((b.last && b.last.t) || 0) - ((a.last && a.last.t) || 0) || nameOf(a).localeCompare(nameOf(b)));
 }
-/* ---------- home: bottom tabs. Only Calls does anything; Chats, Updates and Communities are for show. ---------- */
+/* ---------- home: bottom tabs. Calls is the working tab; Chats is for show, with a list you edit yourself. ---------- */
 const TABS = ['chats', 'updates', 'communities', 'calls'];
 const TITLES = {chats: 'WhatsUp', updates: 'Updates', communities: 'Communities', calls: 'Calls'};
 const FAB = {chats: 'i-newchat', updates: 'i-camera', communities: null, calls: 'i-calladd'};
 let tab = 'chats';
-const DUMMY_CHATS = [
-  {n:'Study Group 2026', s:'Rafi: Photo', ic:'i-photo', t:'4:10 PM', u:36, g:1},
-  {n:'Class Notes', s:'Nadia: Thanks, I will send it tonight', t:'4:02 PM', u:3, g:1},
-  {n:'Batch 2026 (Science)', s:'Maruf: Photo', ic:'i-photo', t:'1:43 PM', g:1},
-  {n:'Tanvir', s:'https://youtu.be/…', ic:'i-link', t:'1:31 PM'},
-  {n:'City College Alumni', s:'Sumi: Photo', ic:'i-photo', t:'1:06 PM', u:1, g:1},
-  {n:'Weekend Plans', s:'Sayeed: See you all at 6', t:'12:48 PM', u:10, g:1},
-  {n:'Reading Circle', s:'Anika: Chapter four is up', t:'12:13 PM', u:2, g:1},
-  {n:'Rahim', s:'Okay, talk later', t:'11:20 AM'},
-  {n:'Lab Partners', s:'Mim: Report is due on Sunday', t:'10:05 AM', u:4, g:1},
-  {n:'Neighbourhood', s:'Karim: Water supply is back', t:'Yesterday', u:6, g:1},
-  {n:'Ayesha', s:'Sent you the file', t:'Yesterday'},
-  {n:'Football Sunday', s:'Shaon: Who is bringing the ball?', t:'Tuesday', g:1}
+const track = $('#track');
+
+/* ----- the dummy chat list (yours to edit; kept on this phone) ----- */
+let chats = [], chatFilter = 'all';
+const SAMPLE = [
+  {name:'Study Group', msg:'Rafi: Photo', kind:'photo', time:'4:10 PM', unread:36, group:1},
+  {name:'Class Notes', msg:'Nadia: Thanks, I will send it tonight', time:'4:02 PM', unread:3, group:1},
+  {name:'Batch 2026', msg:'Maruf: Photo', kind:'photo', time:'1:43 PM', group:1},
+  {name:'Tanvir', msg:'https://youtu.be/…', kind:'link', time:'1:31 PM'},
+  {name:'Alumni Circle', msg:'Sumi: Photo', kind:'photo', time:'1:06 PM', unread:1, group:1},
+  {name:'Weekend Plans', msg:'Sayeed: See you all at 6', time:'12:48 PM', unread:10, group:1},
+  {name:'Reading Circle', msg:'Anika: Chapter four is up', time:'12:13 PM', unread:2, group:1},
+  {name:'Rahim', msg:'Okay, talk later', time:'11:20 AM', fav:1},
+  {name:'Lab Partners', msg:'Mim: Report is due on Sunday', time:'10:05 AM', unread:4, group:1},
+  {name:'Neighbourhood', msg:'Karim: Water supply is back', time:'Yesterday', unread:6, group:1},
+  {name:'Ayesha', msg:'Sent you the file', time:'Yesterday', fav:1},
+  {name:'Football Sunday', msg:'Shaon: Who is bringing the ball?', time:'Tuesday', group:1}
 ];
-const DUMMY_STATUS = [
-  {n:'Nusrat', s:'Today, 3:12 PM'}, {n:'Imran', s:'Today, 1:40 PM'}, {n:'Tithi', s:'Today, 9:05 AM'}, {n:'Zubair', s:'Yesterday, 8:30 PM'}
-];
-const DUMMY_CHANNELS = [
-  {n:'Daily Science', s:'New experiment this week', t:'2:15 PM'}, {n:'Study Tips', s:'Five habits that actually help', t:'Yesterday'}, {n:'Campus News', s:'Exam timetable published', t:'Tuesday'}
-];
-const AVC = ['#3b5b6e', '#5b4b7a', '#6e4b4b', '#3f6b57', '#7a6a3b', '#44566f'];
-function dummyAv(x, i, big){
-  const av = mk('div', 'av tint'); av.style.setProperty('--avatar', AVC[i % AVC.length] + '55');
-  av.innerHTML = '<svg viewBox="0 0 24 24"><use href="#' + (x.g ? 'i-people' : 'i-person') + '"/></svg>';
-  if (!x.g) av.innerHTML = PERSON;
+const KIND_ICON = {photo:'i-photo', video:'i-video', voice:'i-mic', link:'i-link'};
+const KIND_WORD = {photo:'Photo', video:'Video', voice:'Voice message', link:'', text:''};
+function hydrateChat(r){
+  const u = parseInt(r.unread, 10);
+  return {id: r.id || uid(), name: String(r.name || ''), msg: String(r.msg || ''), kind: KIND_WORD.hasOwnProperty(r.kind) ? r.kind : 'text',
+    time: String(r.time || ''), unread: Number.isFinite(u) ? Math.max(0, Math.min(999, u)) : 0, group: !!r.group, fav: !!r.fav, pin: !!r.pin,
+    photo: r.photo || null, photoUrl: r.photo ? URL.createObjectURL(r.photo) : ''};
+}
+const plainChat = c => ({id:c.id, name:c.name, msg:c.msg, kind:c.kind, time:c.time, unread:c.unread, group:c.group, fav:c.fav, pin:c.pin, photo:c.photo || null});
+const saveChats = () => safe(() => idb('kv', 'readwrite', s => s.put(chats.map(plainChat), 'chats')));
+chats = SAMPLE.map(hydrateChat);
+const chatName = c => c.name.trim() || 'Chat';
+const FILT = {all: () => true, unread: c => c.unread > 0, fav: c => c.fav, groups: c => c.group, friends: c => !c.group};
+function shownChats(){
+  const f = FILT[chatFilter] || FILT.all;
+  const list = chats.filter(f);
+  return list.filter(c => c.pin).concat(list.filter(c => !c.pin));
+}
+function chatAv(c, i){
+  const av = mk('div', 'av tint');
+  if (c.photoUrl){ av.style.backgroundImage = `url("${c.photoUrl}")`; av.classList.remove('tint'); return av; }
+  av.style.setProperty('--avatar', AVC[i % AVC.length] + '55');
+  av.innerHTML = c.group ? '<svg viewBox="0 0 24 24"><use href="#i-people"/></svg>' : PERSON;
   return av;
 }
-function dummyRow(x, i){
-  const row = mk('div', 'row rp' + (x.u ? ' unread' : '')); row.style.setProperty('--i', Math.min(i, 10));
-  const txt = mk('div', 'txt'); const sub = mk('div', 'sub');
-  if (x.ic){ sub.innerHTML = '<svg class="ic"><use href="#' + x.ic + '"/></svg>'; }
-  sub.append(document.createTextNode(x.s));
-  txt.append(mk('div', 'nm', x.n), sub);
-  const meta = mk('div', 'meta'); meta.append(mk('div', 'tm', x.t || ''));
-  if (x.u) meta.append(mk('div', 'cnt', String(x.u)));
-  row.append(dummyAv(x, i), txt, meta); return row;
+function previewInto(sub, c){
+  if (KIND_ICON[c.kind]) sub.innerHTML = '<svg class="ic"><use href="#' + KIND_ICON[c.kind] + '"/></svg>';
+  sub.append(mk('span', 'st', c.msg.trim() || KIND_WORD[c.kind] || ''));
 }
-function renderDummy(){
+function chatRow(c, i){
+  const row = mk('div', 'row rp' + (c.unread ? ' unread' : '')); row.style.setProperty('--i', Math.min(i, 10));
+  const txt = mk('div', 'txt'), sub = mk('div', 'sub');
+  previewInto(sub, c); txt.append(mk('div', 'nm', chatName(c)), sub);
+  const meta = mk('div', 'meta'); meta.append(mk('div', 'tm', c.time));
+  if (c.unread) meta.append(mk('div', 'cnt', String(c.unread)));
+  else if (c.pin) meta.insertAdjacentHTML('beforeend', '<svg class="pinic"><use href="#i-pin"/></svg>');
+  row.append(chatAv(c, i), txt, meta); return row;
+}
+function renderChats(){
   const cl = $('#chatList'); cl.textContent = '';
   const arch = mk('div', 'archrow rp'); arch.innerHTML = '<svg class="ic"><use href="#i-archive"/></svg><span>Archived</span>'; arch.style.setProperty('--i', 0);
   cl.append(arch);
-  DUMMY_CHATS.forEach((x, i) => cl.append(dummyRow(x, i + 1)));
-  const unread = DUMMY_CHATS.filter(x => x.u).length, groups = DUMMY_CHATS.filter(x => x.g).length;
-  $('#cntUnread').textContent = unread; $('#cntGroups').textContent = groups; $('#navBadge').textContent = unread;
+  const list = shownChats();
+  list.forEach((c, i) => cl.append(chatRow(c, i + 1)));
+  if (!list.length) cl.append(mk('div', 'empty', chats.length ? 'No chats in this filter.' : 'No chats yet. Tap the green button to add one.'));
+  const unread = chats.filter(c => c.unread > 0).length, ug = chats.filter(c => c.group && c.unread > 0).length;
+  $('#cntUnread').textContent = unread || ''; $('#cntGroups').textContent = ug || '';
+  $('#navBadge').textContent = unread || '';
+  document.querySelectorAll('.fchip').forEach(x => x.classList.toggle('on', x.dataset.f === chatFilter));
+}
+document.querySelectorAll('.fchip').forEach(c => c.onclick = () => { chatFilter = c.dataset.f; renderChats(); });
+
+/* Updates and Communities are fixed, for show only */
+const DUMMY_STATUS = [{n:'Nusrat', s:'Today, 3:12 PM'}, {n:'Imran', s:'Today, 1:40 PM'}, {n:'Tithi', s:'Today, 9:05 AM'}, {n:'Zubair', s:'Yesterday, 8:30 PM'}];
+const DUMMY_CHANNELS = [{n:'Daily Science', s:'New experiment this week', t:'2:15 PM'}, {n:'Study Tips', s:'Five habits that actually help', t:'Yesterday'}, {n:'Campus News', s:'Exam timetable published', t:'Tuesday'}];
+const AVC = ['#3b5b6e', '#5b4b7a', '#6e4b4b', '#3f6b57', '#7a6a3b', '#44566f'];
+function renderStatic(){
   const ul = $('#updatesList'); ul.textContent = '';
-  const h = mk('div', 'sechead', 'Status'); ul.append(h);
+  ul.append(mk('div', 'sechead', 'Status'));
   const mine = mk('div', 'row rp'); mine.style.setProperty('--i', 1);
   const mav = mk('div', 'av tint'); mav.innerHTML = PERSON;
   const mt = mk('div', 'txt'); mt.append(mk('div', 'nm', 'My status'), mk('div', 'sub', 'Tap to add status update'));
@@ -780,62 +890,97 @@ function renderDummy(){
     const t = mk('div', 'txt'); t.append(mk('div', 'nm', x.n), mk('div', 'sub', x.s));
     row.append(w, t); ul.append(row);
   });
-  const ch = mk('div', 'sechead', 'Channels'); ch.style.setProperty('--i', 7); ul.append(ch);
-  DUMMY_CHANNELS.forEach((x, i) => ul.append(dummyRow(x, i + 8)));
+  const ch = mk('div', 'sechead', 'Channels'); ul.append(ch);
+  DUMMY_CHANNELS.forEach((x, i) => {
+    const row = mk('div', 'row rp'); row.style.setProperty('--i', Math.min(i + 7, 10));
+    const av = mk('div', 'av tint'); av.style.setProperty('--avatar', AVC[(i + 2) % AVC.length] + '88'); av.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-people"/></svg>';
+    const t = mk('div', 'txt'), sub = mk('div', 'sub'); sub.append(mk('span', 'st', x.s)); t.append(mk('div', 'nm', x.n), sub);
+    const meta = mk('div', 'meta'); meta.append(mk('div', 'tm', x.t));
+    row.append(av, t, meta); ul.append(row);
+  });
   const cm = $('#commList'); cm.textContent = '';
-  const stub = mk('div', 'stub'); stub.style.setProperty('--i', 0);
+  const stub = mk('div', 'stub');
   stub.innerHTML = '<h3>Stay connected with a community</h3><div>Communities bring members together in topic-based groups. Any community you are added to will appear here.</div><button class="bigbtn rp">Start your community</button>';
   cm.append(stub);
 }
 
+/* ----- tabs: tap or swipe ----- */
 function paintTab(name){
-  TABS.forEach(t => {
-    const b = document.querySelector('.nb[data-tab="' + t + '"]');
-    b.setAttribute('aria-selected', String(t === name));
-  });
+  TABS.forEach(t => document.querySelector('.nb[data-tab="' + t + '"]').setAttribute('aria-selected', String(t === name)));
   $('#hCam').hidden = name !== 'chats';
   $('#hSearch').hidden = name !== 'updates' && name !== 'calls';
   const f = FAB[name]; $('#fab').hidden = !f;
-  if (f){ $('#fabIc').innerHTML = '<use href="#' + f + '"/>'; $('#fab').setAttribute('aria-label', name === 'calls' ? 'Manage contacts' : 'New'); }
+  if (f){ $('#fabIc').innerHTML = '<use href="#' + f + '"/>'; $('#fab').setAttribute('aria-label', name === 'calls' ? 'Manage contacts' : name === 'chats' ? 'New chat' : 'New'); }
 }
 function setTab(name, instant){
-  if (!TABS.includes(name)) return;
-  const from = tab, dir = TABS.indexOf(name) >= TABS.indexOf(from) ? 1 : -1;
-  const next = $('#pane-' + name), prev = $('#pane-' + from);
-  if (name !== from){
-    next.style.setProperty('--dx', (24 * dir) + 'px');
-    prev.style.setProperty('--dx', (-24 * dir) + 'px');
-    void next.offsetWidth;
-    prev.classList.remove('on'); next.classList.add('on');
+  const i = TABS.indexOf(name); if (i < 0) return;
+  const changed = name !== tab; tab = name;
+  if (instant){ track.classList.add('dragging'); }
+  track.style.setProperty('--idx', i); track.style.setProperty('--drag', '0px');
+  if (instant){ void track.offsetWidth; track.classList.remove('dragging'); }
+  TABS.forEach(t => $('#pane-' + t).classList.toggle('on', t === name));
+  if (changed){
     const h = $('#homeTitle'); h.classList.add('swap');
-    setTimeout(() => { h.textContent = TITLES[name]; h.classList.toggle('big', name === 'chats'); h.classList.toggle('plain', name !== 'chats'); h.classList.remove('swap'); }, instant ? 0 : 150);
+    setTimeout(() => { h.textContent = TITLES[tab]; h.classList.toggle('big', tab === 'chats'); h.classList.toggle('plain', tab !== 'chats'); h.classList.remove('swap'); }, instant ? 0 : 140);
   }
-  tab = name; paintTab(name);
+  paintTab(name);
   const fab = $('#fab'); fab.classList.remove('pop'); void fab.offsetWidth; if (!fab.hidden) fab.classList.add('pop');
   if (name === 'calls') renderHome();
   checkUpdate(false);
 }
 document.querySelectorAll('.nb').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-document.querySelectorAll('.fchip').forEach(c => c.onclick = () => {
-  document.querySelectorAll('.fchip').forEach(x => x.classList.toggle('on', x === c));   // looks selected; the list does not change
-});
+
+let noClickUntil = 0;
+document.addEventListener('click', e => { if (Date.now() < noClickUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
+(() => {
+  let d = null;
+  const width = () => $('#tabs').clientWidth || innerWidth;
+  track.addEventListener('pointerdown', e => {
+    if (curScreen !== 'home' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest('.chipsrow, .quick, input, select')) return;     // those scroll sideways themselves
+    d = {x: e.clientX, y: e.clientY, mode: null, lx: e.clientX, lt: performance.now(), v: 0};
+  });
+  addEventListener('pointermove', e => {
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.mode){
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2){ d.mode = 'h'; track.classList.add('dragging'); }
+      else if (Math.abs(dy) > 10){ d = null; return; }               // a normal up/down scroll
+      else return;
+    }
+    const i = TABS.indexOf(tab), edge = (i === 0 && dx > 0) || (i === TABS.length - 1 && dx < 0);
+    track.style.setProperty('--drag', (edge ? dx * 0.28 : dx) + 'px');
+    const now = performance.now(); if (now > d.lt) d.v = (e.clientX - d.lx) / (now - d.lt) * .6 + d.v * .4; d.lx = e.clientX; d.lt = now;
+  }, {passive: true});
+  const end = e => {
+    if (!d) return; const m = d.mode, dx = e.clientX - d.x, v = d.v; d = null;
+    if (m !== 'h') return;
+    noClickUntil = Date.now() + 350;
+    track.classList.remove('dragging');
+    const i = TABS.indexOf(tab), far = Math.abs(dx) > width() * 0.22, fast = Math.abs(v) > 0.45 && Math.abs(dx) > 24;
+    let to = i;
+    if ((far || fast) && dx < 0 && i < TABS.length - 1) to = i + 1;
+    else if ((far || fast) && dx > 0 && i > 0) to = i - 1;
+    if (to !== i) setTab(TABS[to]); else track.style.setProperty('--drag', '0px');
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+})();
 
 /* touch ripple on anything that is meant to feel pressable */
 document.addEventListener('pointerdown', e => {
   const t = e.target.closest && e.target.closest('.rp'); if (!t) return;
-  const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
-  const s = mk('span', 'rip'); s.style.width = s.style.height = d + 'px';
-  s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
-  t.append(s); setTimeout(() => s.remove(), 650);
+  const r = t.getBoundingClientRect(), dd = Math.max(r.width, r.height) * 2;
+  const sp = mk('span', 'rip'); sp.style.width = sp.style.height = dd + 'px';
+  sp.style.left = (e.clientX - r.left - dd / 2) + 'px'; sp.style.top = (e.clientY - r.top - dd / 2) + 'px';
+  t.append(sp); setTimeout(() => sp.remove(), 650);
 }, {passive: true});
 
-/* Calls tab: this is the working part */
+/* ----- Calls tab: the working part ----- */
 function renderHome(){
   const list = $('#contactList'); list.textContent = '';
   const has = contacts.length > 0;
   $('#homeEmpty').hidden = has; $('#homeSection').hidden = !has;
   const recent = sortedByRecent();
-  // quick row: Call, Schedule and Keypad, then the people you call most recently
   const q = $('#quick'); q.textContent = '';
   const qb = (ico, label, fn) => { const b = mk('button', 'qb'); const c = mk('span', 'c rp'); c.innerHTML = '<svg class="ic"><use href="#' + ico + '"/></svg>'; b.append(c, mk('span', 'l', label)); b.onclick = fn; return b; };
   const top = recent[0];
@@ -865,15 +1010,129 @@ function renderHome(){
   });
   renderUpdate();
 }
+
+/* ----- edit chats ----- */
+let ce = null, ceT = null, ceArmed = false, ceDelT = null;
+const clock = () => new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+function newChat(){ return hydrateChat({id: uid(), name: '', msg: '', kind: 'text', time: clock(), unread: 0}); }
+function openChatList(){ renderChatList(); show('chatManage'); }
+function renderChatList(){
+  const box = $('#chatRows'); box.textContent = '';
+  chats.forEach((c, i) => {
+    const row = mk('div', 'row editrow'); row.setAttribute('role', 'button'); row.tabIndex = 0;
+    const txt = mk('div', 'txt'), sub = mk('div', 'sub'); previewInto(sub, c);
+    txt.append(mk('div', 'nm', chatName(c) + (c.pin ? '  📌' : '')), sub);
+    const mv = (cls, label, dis, to) => { const b = mk('button', 'mv ' + cls); b.setAttribute('aria-label', label); b.disabled = dis; b.innerHTML = '<svg class="ic"><use href="#i-chev"/></svg>';
+      b.onclick = async ev => { ev.stopPropagation(); const [x] = chats.splice(i, 1); chats.splice(to, 0, x); await saveChats(); renderChatList(); renderChats(); }; return b; };
+    row.onclick = () => openChatEdit(c, false);
+    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openChatEdit(c, false); } };
+    row.append(chatAv(c, i), txt, mv('up', 'Move up', i === 0, i - 1), mv('dn', 'Move down', i === chats.length - 1, i + 1));
+    box.append(row);
+  });
+  if (!chats.length) box.append(mk('div', 'empty', 'No chats yet.'));
+}
+function openChatEdit(c, isNew){
+  ce = {c, isNew};
+  $('#ceTitle').textContent = isNew ? 'New chat' : 'Edit chat';
+  $('#ceName').value = c.name; $('#ceMsg').value = c.msg; $('#ceKind').value = c.kind; $('#ceTime').value = c.time;
+  $('#ceUnread').value = c.unread || '';
+  paintCe(); show('chatEdit');
+  if (isNew) setTimeout(() => { try { $('#ceName').focus(); } catch(e){} }, 260);
+}
+function paintCe(){
+  const c = ce.c, av = $('#ceAv');
+  av.className = 'av'; av.style.backgroundImage = ''; av.innerHTML = '';
+  if (c.photoUrl) av.style.backgroundImage = `url("${c.photoUrl}")`;
+  else av.innerHTML = c.group ? '<svg viewBox="0 0 24 24" style="padding:26%"><use href="#i-people"/></svg>' : PERSON;
+  $('#cePhotoDel').hidden = !c.photoUrl;
+  $('#ceP').setAttribute('aria-pressed', String(!c.group)); $('#ceG').setAttribute('aria-pressed', String(c.group));
+  $('#ceFav').setAttribute('aria-checked', String(c.fav)); $('#cePin').setAttribute('aria-checked', String(c.pin));
+  $('#ceDelete').hidden = !chats.includes(c);
+}
+async function commitChat(){
+  const c = ce && ce.c; if (!c) return;
+  if (!chats.includes(c)){ if (!c.name.trim() && !c.msg.trim() && !c.photo) return; chats.unshift(c); }
+  await saveChats();
+}
+function queueChat(){ clearTimeout(ceT); ceT = setTimeout(commitChat, 250); }
+$('#ceName').oninput = e => { ce.c.name = e.target.value; queueChat(); };
+$('#ceMsg').oninput = e => { ce.c.msg = e.target.value; queueChat(); };
+$('#ceTime').oninput = e => { ce.c.time = e.target.value; queueChat(); };
+$('#ceKind').onchange = e => { ce.c.kind = e.target.value; queueChat(); };
+$('#ceUnread').oninput = e => { const n = parseInt(e.target.value, 10); ce.c.unread = Number.isFinite(n) ? Math.max(0, Math.min(999, n)) : 0; queueChat(); };
+$('#ceUnread').onblur = e => { e.target.value = ce && ce.c.unread ? ce.c.unread : ''; };
+$('#ceP').onclick = () => { ce.c.group = false; paintCe(); queueChat(); };
+$('#ceG').onclick = () => { ce.c.group = true; paintCe(); queueChat(); };
+const flip = (id, key) => { $(id).onclick = () => { ce.c[key] = !ce.c[key]; paintCe(); queueChat(); }; };
+flip('#ceFav', 'fav'); flip('#cePin', 'pin');
+$('#cePhotoIn').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !ce) return;
+  const c = ce.c, b = await downscale(f, 256); if (!ce || ce.c !== c) return;
+  if (c.photoUrl) URL.revokeObjectURL(c.photoUrl);
+  c.photo = b; c.photoUrl = URL.createObjectURL(b); paintCe(); queueChat();
+};
+$('#cePhotoDel').onclick = () => { const c = ce.c; if (c.photoUrl) URL.revokeObjectURL(c.photoUrl); c.photo = null; c.photoUrl = ''; paintCe(); queueChat(); };
+$('#ceDelete').onclick = async () => {
+  const b = $('#ceDelete'), c = ce.c;
+  if (!ceArmed){ ceArmed = true; b.textContent = 'Tap again to delete ' + chatName(c); ceDelT = setTimeout(() => { ceArmed = false; b.textContent = 'Delete chat'; }, 3000); return; }
+  clearTimeout(ceDelT); ceArmed = false; b.textContent = 'Delete chat'; clearTimeout(ceT);
+  chats = chats.filter(x => x !== c); if (c.photoUrl) URL.revokeObjectURL(c.photoUrl);
+  await saveChats(); ce = null; renderChats(); renderChatList(); show('chatManage');
+};
+function leaveChatEdit(){
+  clearTimeout(ceT); clearTimeout(ceDelT); ceArmed = false; $('#ceDelete').textContent = 'Delete chat';
+  const done = commitChat(); ce = null;
+  renderChats(); renderChatList(); show('chatManage');
+  return done;
+}
+$('#newChat').onclick = () => openChatEdit(newChat(), true);
+const armBtn = (id, label, run) => {
+  const b = $(id); let armed = false, t;
+  b.onclick = async () => {
+    if (!armed){ armed = true; b.textContent = 'Tap again to confirm'; t = setTimeout(() => { armed = false; b.textContent = label; }, 3000); return; }
+    clearTimeout(t); armed = false; b.textContent = label; await run();
+  };
+};
+armBtn('#chatReset', 'Use sample chats', async () => {
+  chats.forEach(c => c.photoUrl && URL.revokeObjectURL(c.photoUrl));
+  chats = SAMPLE.map(hydrateChat); await safe(() => idb('kv', 'readwrite', s => s.delete('chats')));
+  renderChatList(); renderChats();
+});
+armBtn('#chatClear', 'Delete all', async () => {
+  chats.forEach(c => c.photoUrl && URL.revokeObjectURL(c.photoUrl));
+  chats = []; await saveChats(); renderChatList(); renderChats();
+});
+
+/* ----- menu, buttons ----- */
 function closeMenu(){ $('#menu').hidden = true; $('#scrim').hidden = true; }
 $('#menuBtn').onclick = () => { const o = $('#menu').hidden; $('#menu').hidden = !o; $('#scrim').hidden = !o; };
 $('#scrim').onclick = closeMenu;
 $('#mEdit').onclick = () => { closeMenu(); gate(openEditList); };
+$('#mChats').onclick = () => { closeMenu(); gate(openChatList); };
 $('#mSettings').onclick = () => { closeMenu(); gate(openSettings); };
-$('#fab').onclick = () => { if (tab === 'calls') gate(openEditList); };   // other tabs: for show only
+$('#fab').onclick = () => {
+  if (tab === 'calls') gate(openEditList);
+  else if (tab === 'chats') gate(() => openChatEdit(newChat(), true));
+};
 $('#emptyAdd').onclick = () => gate(() => openEdit(newContact(), true));
-renderDummy();
+renderChats(); renderStatic();
+setTimeout(() => $('#tabs').classList.remove('boot'), 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+
+/* The phone's Back button asks the page first. true = handled here; false = at the first screen, so go to the background. */
+window.__back = () => {
+  try {
+    if (!$('#sheet').hidden){ closeSheet(); return true; }
+    if (!$('#menu').hidden){ closeMenu(); return true; }
+    if (FULL.has(curScreen)) return true;                      // during a call, use the call buttons
+    if (curScreen === 'editContact'){ leaveEdit(); return true; }
+    if (curScreen === 'chatEdit'){ leaveChatEdit(); return true; }
+    if (curScreen === 'pin'){ $('#pinCancel').click(); return true; }
+    if (curScreen !== 'home'){ renderHome(); show('home'); return true; }
+    if (tab !== 'chats'){ setTab('chats'); return true; }
+    return false;
+  } catch(e){ return false; }
+};
 
 /* contact sheet */
 let sheetC = null;
@@ -1351,6 +1610,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
       .sort((a, b) => (a.added || 0) - (b.added || 0))
       .map(r => ({id:r.id, contactId:r.contactId, name:r.name, blob:r.blob, url:URL.createObjectURL(r.blob)}));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    try { const sc = await idb('kv', 'readonly', s => s.get('chats')); if (Array.isArray(sc)){ chats = sc.map(hydrateChat); renderChats(); } } catch(e){}
   } catch(e){
     toast("Contacts can't be saved on this phone right now, so they'll only last until the app is closed.");
   }
