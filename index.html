@@ -227,11 +227,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .appbar h1.swap{opacity:0;transform:translateY(-4px)}
 #home{overflow:hidden}
 .tabs{position:relative;flex:1;overflow:hidden}
-/* the four tabs sit side by side on one track; dragging moves the track with the finger */
-.track{position:absolute;top:0;bottom:0;left:0;width:400%;display:flex;touch-action:pan-y;will-change:transform;
-  transform:translate3d(calc(var(--idx,0) * -25% + var(--drag,0px)),0,0);transition:transform .34s cubic-bezier(.22,.8,.2,1)}
-.track.dragging{transition:none}
-.pane{position:relative;flex:0 0 25%;width:25%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+/* the four tabs sit side by side on a native sideways scroller that snaps one tab at a time (same idea as Cznnect):
+   the browser follows the finger, flings and snaps, and keeps up/down scrolling and the chip rows working */
+.track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.pane{position:relative;flex:0 0 100%;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
 .tabs .scroll{padding-bottom:96px}
 .tabs.boot .pane.on .stag>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -304,8 +304,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .stub h3{margin:0;color:var(--fg);font-size:19px}
 .bigbtn{align-self:flex-start;margin-top:6px;background:var(--green);color:var(--green-ink);border-radius:24px;padding:12px 22px;font-weight:700;font-size:15px}
 .sechead{font-size:17px;font-weight:700;padding:16px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
-.ring-av{padding:2px;border-radius:50%;background:conic-gradient(var(--green) 0 62%,transparent 62% 66%,var(--green) 66% 100%)}
-.ring-av .av{border:3px solid var(--bg);width:52px;height:52px}
+.ring-av{position:relative;width:50px;height:50px;flex:none;display:grid;place-items:center}
+.ring-av::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--green);
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 2.5px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 2.5px),#000 calc(100% - 2.5px))}
+.ring-av.seen::before{background:var(--muted);opacity:.55}
+.row .ring-av .av{width:41px;height:41px}
 @media (prefers-reduced-motion:reduce){.pane.enter-r,.pane.enter-l,.fin{animation:none!important}.track{transition-duration:.01s!important}.tabs.boot .pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
 .mv{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
 .mv svg{width:22px;height:22px}.mv.up svg{transform:rotate(90deg)}.mv.dn svg{transform:rotate(-90deg)}
@@ -338,13 +341,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
     <symbol id="i-chat-o" viewBox="0 0 24 24"><path d="M4 4h16v12H5.17L4 17.17V4m0-2c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H4zm2 10h12v2H6v-2zm0-3h12v2H6V9zm0-3h12v2H6V6z"/></symbol>
-    <symbol id="i-status-o" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="9 3"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-status-o" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5.6 1.55" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-people-o" viewBox="0 0 24 24"><path d="M16.5 13c-1.2 0-3.07.34-4.5 1-1.43-.67-3.3-1-4.5-1C5.33 13 1 14.08 1 16.25V19h22v-2.75c0-2.17-4.33-3.25-6.5-3.25zm-4 4.5h-10v-1.25c0-.54 2.56-1.75 5-1.75s5 1.21 5 1.75v1.25zm9 0H14v-1.25c0-.46-.2-.86-.52-1.22.88-.3 1.96-.53 3.02-.53 2.44 0 5 1.21 5 1.75v1.25zM7.5 12c1.93 0 3.5-1.57 3.5-3.5S9.43 5 7.5 5 4 6.57 4 8.5 5.57 12 7.5 12zm0-5.5c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm9 5.5c1.93 0 3.5-1.57 3.5-3.5S18.43 5 16.5 5 13 6.57 13 8.5s1.57 3.5 3.5 3.5zm0-5.5c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2z"/></symbol>
     <symbol id="i-phone-o" viewBox="0 0 24 24"><path d="M6.54 5c.06.89.21 1.76.45 2.59l-1.2 1.2c-.41-1.2-.67-2.47-.76-3.79h1.51m9.86 12.02c.85.24 1.72.39 2.6.45v1.49c-1.32-.09-2.59-.35-3.8-.75l1.2-1.19M7.5 3H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.49c0-.55-.45-1-1-1-1.24 0-2.45-.2-3.57-.57-.1-.04-.21-.05-.31-.05-.26 0-.51.1-.71.29l-2.2 2.2c-2.83-1.45-5.15-3.76-6.59-6.59l2.2-2.2c.28-.28.36-.67.25-1.02C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1z"/></symbol>
     <symbol id="i-camera-o" viewBox="0 0 24 24"><path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h4.05l1.83-2h4.24l1.83 2H20v12zM12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></symbol>
     <symbol id="i-newchat" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9h-4v4h-2v-4H7V9h4V5h2v4h4v2z"/></symbol>
-    <symbol id="i-status" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="9 3"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-status" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5.6 1.55" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="5" fill="currentColor"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><path d="M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3zm-8 0c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M9 3 7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.2L15 3H9zm3 15c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
@@ -902,7 +905,7 @@ function renderStatic(){
   mine.append(mav, mt); ul.append(mine);
   DUMMY_STATUS.forEach((x, i) => {
     const row = mk('div', 'row rp'); row.style.setProperty('--i', Math.min(i + 2, 10));
-    const w = mk('div', 'ring-av'); const av = mk('div', 'av tint'); av.style.setProperty('--avatar', AVC[i % AVC.length] + '88'); av.innerHTML = PERSON; w.append(av);
+    const w = mk('div', 'ring-av' + (i === DUMMY_STATUS.length - 1 ? ' seen' : '')); const av = mk('div', 'av tint'); av.style.setProperty('--avatar', AVC[i % AVC.length] + '88'); av.innerHTML = PERSON; w.append(av);
     const t = mk('div', 'txt'); t.append(mk('div', 'nm', x.n), mk('div', 'sub', x.s));
     row.append(w, t); ul.append(row);
   });
@@ -935,21 +938,12 @@ function paintTab(name, keepFab){
   reveal($('#hSearch'), name === 'updates' || name === 'calls');
   if (!keepFab) paintFab(name);
 }
-let fabT = 0;
-function setTab(name, instant, tapped){
-  const i = TABS.indexOf(name); if (i < 0) return;
-  const prev = tab, changed = name !== tab; tab = name;
-  // Tapping a tab that is not next door fades the new tab in from its side, instead of sliding past the tabs in between.
-  const far = !!tapped && changed && Math.abs(i - TABS.indexOf(prev)) > 1;
-  if (instant || far){ track.classList.add('dragging'); }
-  track.style.setProperty('--idx', i); track.style.setProperty('--drag', '0px');
-  if (instant || far){ void track.offsetWidth; track.classList.remove('dragging'); }
+let fabT = 0, scrollTarget = null, scrollTimer = 0;
+const paneW = () => track.clientWidth || innerWidth;
+/* Everything about showing a tab (title, bottom bar, round button) except moving the pages. */
+function applyTab(name, instant){
+  const changed = name !== tab; tab = name;
   TABS.forEach(t => $('#pane-' + t).classList.toggle('on', t === name));
-  if (far){
-    const pane = $('#pane-' + name), cls = i > TABS.indexOf(prev) ? 'enter-r' : 'enter-l';
-    pane.classList.remove('enter-r', 'enter-l'); void pane.offsetWidth; pane.classList.add(cls);
-    setTimeout(() => pane.classList.remove(cls), 340);
-  }
   if (changed){
     const h = $('#homeTitle'); h.classList.add('swap');
     setTimeout(() => { h.textContent = TITLES[tab]; h.classList.toggle('big', tab === 'chats'); h.classList.toggle('plain', tab !== 'chats'); h.classList.remove('swap'); }, instant ? 0 : 120);
@@ -961,46 +955,39 @@ function setTab(name, instant, tapped){
     fab.classList.remove('pop'); fab.classList.add('out');
     fabT = setTimeout(() => { fab.classList.remove('out'); paintFab(name); if (!fab.hidden){ void fab.offsetWidth; fab.classList.add('pop'); } }, 120);
   } else { fab.classList.remove('out'); paintFab(name); }
-  if (name === 'calls') renderHome();
-  checkUpdate(false);
+  if (changed){ if (name === 'calls') renderHome(); checkUpdate(false); }
+  return changed;
 }
+/* animate = from a tap or Back: the next tab over slides in, a farther one fades in from its side. */
+function setTab(name, instant, animate){
+  const i = TABS.indexOf(name); if (i < 0) return;
+  const from = TABS.indexOf(tab), left = i * paneW();
+  const changed = applyTab(name, instant);
+  clearTimeout(scrollTimer);
+  if (animate && !instant && changed && Math.abs(i - from) === 1){
+    scrollTarget = i; track.scrollTo({left, behavior: 'smooth'});
+    scrollTimer = setTimeout(() => { scrollTarget = null; if (Math.abs(track.scrollLeft - left) > 2) track.scrollLeft = left; }, 700);
+    return;
+  }
+  scrollTarget = null; track.scrollLeft = left;
+  if (animate && !instant && changed){
+    const pane = $('#pane-' + name), cls = i > from ? 'enter-r' : 'enter-l';
+    pane.classList.remove('enter-r', 'enter-l'); void pane.offsetWidth; pane.classList.add(cls);
+    setTimeout(() => pane.classList.remove(cls), 340);
+  }
+}
+/* Swiping: the scroller moves by itself; the bottom bar, title and button follow as the next tab passes halfway. */
+track.addEventListener('scroll', () => {
+  const w = paneW(); if (!w) return;
+  if (scrollTarget !== null){ if (Math.abs(track.scrollLeft - scrollTarget * w) < 2){ scrollTarget = null; clearTimeout(scrollTimer); } return; }
+  const i = Math.max(0, Math.min(TABS.length - 1, Math.round(track.scrollLeft / w)));
+  if (TABS[i] !== tab) applyTab(TABS[i]);
+}, {passive: true});
+/* Keep the page lined up when the screen comes back from a call or the phone is turned. */
+if (window.ResizeObserver) new ResizeObserver(() => { const w = track.clientWidth; if (w) track.scrollLeft = TABS.indexOf(tab) * w; }).observe(track);
 document.querySelectorAll('.nb').forEach(b => b.onclick = () => setTab(b.dataset.tab, false, true));
 
-let noClickUntil = 0;
-document.addEventListener('click', e => { if (Date.now() < noClickUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
-(() => {
-  let d = null;
-  const width = () => $('#tabs').clientWidth || innerWidth;
-  track.addEventListener('pointerdown', e => {
-    if (curScreen !== 'home' || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (e.target.closest('.chipsrow, .quick, input, select')) return;     // those scroll sideways themselves
-    d = {x: e.clientX, y: e.clientY, mode: null, lx: e.clientX, lt: performance.now(), v: 0};
-  });
-  addEventListener('pointermove', e => {
-    if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (!d.mode){
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2){ d.mode = 'h'; track.classList.add('dragging'); }
-      else if (Math.abs(dy) > 10){ d = null; return; }               // a normal up/down scroll
-      else return;
-    }
-    const i = TABS.indexOf(tab), edge = (i === 0 && dx > 0) || (i === TABS.length - 1 && dx < 0);
-    track.style.setProperty('--drag', (edge ? dx * 0.28 : dx) + 'px');
-    const now = performance.now(); if (now > d.lt) d.v = (e.clientX - d.lx) / (now - d.lt) * .6 + d.v * .4; d.lx = e.clientX; d.lt = now;
-  }, {passive: true});
-  const end = e => {
-    if (!d) return; const m = d.mode, dx = e.clientX - d.x, v = d.v; d = null;
-    if (m !== 'h') return;
-    noClickUntil = Date.now() + 350;
-    track.classList.remove('dragging');
-    const i = TABS.indexOf(tab), far = Math.abs(dx) > width() * 0.22, fast = Math.abs(v) > 0.45 && Math.abs(dx) > 24;
-    let to = i;
-    if ((far || fast) && dx < 0 && i < TABS.length - 1) to = i + 1;
-    else if ((far || fast) && dx > 0 && i > 0) to = i - 1;
-    if (to !== i) setTab(TABS[to]); else track.style.setProperty('--drag', '0px');
-  };
-  addEventListener('pointerup', end); addEventListener('pointercancel', end);
-})();
+
 
 /* touch ripple on anything that is meant to feel pressable */
 document.addEventListener('pointerdown', e => {
@@ -1166,7 +1153,7 @@ window.__back = () => {
     if (curScreen === 'chatEdit'){ leaveChatEdit(); return true; }
     if (curScreen === 'pin'){ $('#pinCancel').click(); return true; }
     if (curScreen !== 'home'){ renderHome(); show('home'); return true; }
-    if (tab !== 'chats'){ setTab('chats'); return true; }
+    if (tab !== 'chats'){ setTab('chats', false, true); return true; }
     return false;
   } catch(e){ return false; }
 };
