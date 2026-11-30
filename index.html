@@ -129,6 +129,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .sep{height:1px;background:var(--line);margin:4px 0}
 .pre{padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 
+/* ---------- update card ---------- */
+.upd{margin:8px max(16px,env(safe-area-inset-right,0px)) 4px max(16px,env(safe-area-inset-left,0px));background:var(--soft);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.upd .top{display:flex;align-items:center;gap:12px}
+.upd .ico{width:40px;height:40px;border-radius:12px;background:var(--green);color:var(--green-ink);display:grid;place-items:center;flex:none}
+.upd .t{font-weight:600;font-size:16px}
+.upd .d{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+.upd .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.upd .btns button{padding:11px;border-radius:12px;font-weight:600;font-size:15px;background:var(--bg)}
+.upd .btns .go{background:var(--green);color:var(--green-ink)}
+.upd .btns .go:only-child{grid-column:1/-1}
+
 /* ---------- PIN ---------- */
 #pin{align-items:center;justify-content:center;gap:22px;padding:24px}
 #pin .t{font-size:18px}
@@ -223,6 +236,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <symbol id="i-person" viewBox="0 0 212 212"><path fill="currentColor" d="M106 105c17 0 31-14 31-31s-14-31-31-31-31 14-31 31 14 31 31 31zm0 15c-28 0-62 14-62 41v9c0 3 3 6 6 6h112c3 0 6-3 6-6v-9c0-27-34-41-62-41z"/></symbol>
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.2L15 3H9L7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
     <symbol id="i-logo" viewBox="6 8 92 92">
       <clipPath id="logoClip"><path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6Z"/></clipPath>
       <path d="M12 14L57.46 18.16A38 38 0 1 1 16.16 59.46Z" fill="var(--green)" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/>
@@ -242,6 +256,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
   </header>
   <div class="scroll">
+    <div class="upd" id="updCard" role="status" hidden>
+      <div class="top">
+        <span class="ico"><svg class="ic"><use href="#i-download"/></svg></span>
+        <div><div class="t">A new version is ready</div><div class="d" id="updMsg"></div></div>
+      </div>
+      <div class="bar" id="updBar" hidden><i id="updFill"></i></div>
+      <div class="btns" id="updBtns"><button id="updLater">Later</button><button class="go" id="updGo">Update now</button></div>
+    </div>
     <div class="section" id="homeSection">Calls</div>
     <div id="contactList"></div>
     <div class="empty" id="homeEmpty" hidden>
@@ -345,6 +367,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
       </select>
     </div>
     <div class="sep"></div>
+    <div class="setrow" id="verRow" hidden>
+      <div><div class="t">App version</div><div class="d" id="verDesc"></div></div>
+      <button class="link" id="verCheck">Check for updates</button>
+    </div>
     <div class="setrow">
       <div><div class="t">Edit lock</div><div class="d" id="pinDesc">Ask for a 4-digit PIN before editing contacts or settings.</div></div>
       <div style="display:flex;gap:14px">
@@ -577,6 +603,7 @@ function renderHome(){
     row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openSheet(c); } };
     row.append(av, txt, end); list.append(row);
   });
+  renderUpdate();
 }
 function closeMenu(){ $('#menu').hidden = true; $('#scrim').hidden = true; }
 $('#menuBtn').onclick = () => { const o = $('#menu').hidden; $('#menu').hidden = !o; $('#scrim').hidden = !o; };
@@ -719,6 +746,7 @@ function renderSettings(){
   $('#afterSel').value = S.after;
   $('#pinSet').textContent = S.pin ? 'Change PIN' : 'Set PIN';
   $('#pinOff').hidden = !S.pin;
+  renderVersion();
   $('#pinDesc').textContent = S.pin ? 'A PIN is needed to edit contacts or settings.' : 'Ask for a 4-digit PIN before editing contacts or settings.';
 }
 $('#swRing').onclick = () => { S.ring = S.ring === 'on' ? 'off' : 'on'; saveS(); renderSettings(); };
@@ -946,6 +974,98 @@ $('#call').addEventListener('click', e => {
   s.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
+/* ---------- updates (installed Android app only) ----------
+   Every push to main builds a new APK and publishes it to the "latest-apk" release, whose notes start with
+   "Build <number>". The app knows its own build number (the Android versionCode), asks GitHub which build is
+   newest, and offers the update when that number is higher. Phones keep their contacts and clips when updating. */
+const REPO = 'sabahatfaizan/tutor-call';
+const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/tags/latest-apk`;
+const APK_URL = `https://github.com/${REPO}/releases/download/latest-apk/video-call.apk`;
+const NAT = window.TCNative || null;
+const MINE = (() => { try { const n = NAT ? Number(NAT.build()) : 0; return Number.isInteger(n) && n > 0 ? n : null; } catch(e){ return null; } })();
+const UPD_TEXT = 'Update takes under a minute. Your contacts and clips stay as they are.';
+let latestBuild = null, updDismissed = false, lastCheck = 0, dl = {phase:'idle', msg:'', pct:null}, dlT = null;
+const newerBuild = () => !!(MINE && latestBuild && latestBuild > MINE);
+function setDl(phase, msg, pct){ dl = {phase, msg: msg || '', pct: pct == null ? null : pct}; renderUpdate(); }
+function renderUpdate(){
+  const show = newerBuild() && !updDismissed;
+  $('#updCard').hidden = !show;
+  if (!show) return;
+  const p = dl.phase, busy = p === 'starting' || p === 'downloading' || p === 'waiting';
+  $('#updMsg').textContent = p === 'idle' ? UPD_TEXT : dl.msg;
+  $('#updBar').hidden = !busy;
+  $('#updFill').style.width = dl.pct == null ? (busy ? '8%' : '0') : dl.pct + '%';
+  $('#updBtns').hidden = busy;
+  $('#updLater').hidden = p === 'done';
+  $('#updGo').textContent = p === 'done' ? 'Open downloads' : p === 'failed' ? 'Try again' : 'Update now';
+}
+function renderVersion(){
+  $('#verRow').hidden = !NAT;
+  if (!NAT) return;
+  $('#verDesc').textContent = (MINE ? 'Build ' + MINE : 'Build unknown') + (newerBuild() ? ' · a newer build is ready' : '');
+}
+async function checkUpdate(force){
+  if (!NAT || !MINE) return false;
+  if (!force && Date.now() - lastCheck < 10 * 60 * 1000) return true;
+  lastCheck = Date.now();
+  try {
+    const r = await fetch(RELEASE_API, {headers:{Accept:'application/vnd.github+json'}, cache:'no-store'});
+    if (!r.ok) return false;
+    const m = /^\s*Build\s+(\d+)/.exec((await r.json()).body || '');
+    if (m) latestBuild = Number(m[1]);
+    renderUpdate(); renderVersion();
+    return true;
+  } catch(e){ return false; }   // offline or rate limited: try again next time
+}
+function failText(reason){
+  switch (reason){
+    case 1006: return 'There is not enough space on the phone.';
+    case 1007: return 'The phone has no storage to save to.';
+    case 1001: case 1002: case 1004: case 1005: return 'The connection dropped.';
+    case 404: return 'The file was not found online yet.';
+    default: return 'The phone could not finish the download.';
+  }
+}
+function openBrowser(){ try { NAT.openUrl(APK_URL); } catch(e){ location.href = APK_URL; } }
+async function startUpdate(){
+  clearInterval(dlT);
+  setDl('starting', 'Starting the download…');
+  let id = -1;
+  try { id = Number(NAT.startDownload(APK_URL, 'whatsup-' + latestBuild + '.apk')); } catch(e){ id = -1; }
+  if (!(id >= 0)){ setDl('failed', 'Could not start the download here. Opening your browser instead.'); openBrowser(); return; }
+  const began = Date.now(); let lastBytes = -1, lastMoved = Date.now(), unknowns = 0;
+  setDl('downloading', 'Downloading…', 0);
+  const fail = msg => { clearInterval(dlT); setDl('failed', msg + ' Opening your browser to download it instead.'); openBrowser(); };
+  dlT = setInterval(() => {
+    let st; try { st = JSON.parse(NAT.downloadStatus(id)); } catch(e){ return; }
+    if (st.status === 'success'){
+      clearInterval(dlT);
+      setDl('done', 'Downloaded. Tap the “WhatsUp update” notification to install it, or tap Open downloads.', 100);
+    } else if (st.status === 'failed' || (st.status === 'unknown' && ++unknowns > 3)){
+      fail(failText(st.reason));
+    } else if (st.status === 'paused' || st.status === 'pending'){
+      setDl('waiting', 'Waiting for a connection…');
+    } else if (st.status === 'running'){
+      if ((st.downloaded || 0) !== lastBytes){ lastBytes = st.downloaded || 0; lastMoved = Date.now(); }
+      else if (Date.now() - lastMoved > 30000){ fail('The download got stuck.'); return; }
+      const pct = st.total > 0 ? Math.min(99, Math.round(st.downloaded / st.total * 100)) : null;
+      setDl('downloading', pct == null ? 'Downloading…' : `Downloading… ${pct}%`, pct);
+    }
+    if (Date.now() - began > 15 * 60 * 1000) fail('This is taking too long.');
+  }, 1000);
+}
+$('#updLater').onclick = () => { updDismissed = true; renderUpdate(); };
+$('#updGo').onclick = () => { if (dl.phase === 'done'){ try { NAT.openDownloads(); } catch(e){ openBrowser(); } } else startUpdate(); };
+$('#verCheck').onclick = async () => {
+  $('#verCheck').disabled = true; $('#verDesc').textContent = 'Checking…';
+  const ok = await checkUpdate(true);
+  $('#verCheck').disabled = false; renderVersion();
+  if (!ok) toast("Couldn't check right now. Are you online?");
+  else if (newerBuild()){ updDismissed = false; renderHome(); show('home'); }
+  else { toast("You're up to date"); }
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
+
 /* ---------- boot ---------- */
 (async () => {
   renderHome(); renderSettings(); show('home');
@@ -973,6 +1093,7 @@ $('#call').addEventListener('click', e => {
     toast("Contacts can't be saved on this phone right now, so they'll only last until the app is closed.");
   }
   renderHome();
+  checkUpdate(false);
 })();
 })();
 </script>
