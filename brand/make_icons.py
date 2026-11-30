@@ -1,4 +1,4 @@
-# Makes the WhatsUp logo files: a speech bubble with a pointed top-left tail and the Cznnect mark in the middle.
+# Makes the What's Up logo files: a speech bubble with a pointed top-left tail and the Cznnect mark in the middle.
 import cairosvg, os
 GREEN = '#1daa61'
 OUTER = 'M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6Z'

@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>WhatsUp</title>
+<title>What's Up</title>
 <style>
 /* Layout: one full-screen "screen" at a time. App pages follow the phone's light/dark theme like a messenger;
    ringing and in-call screens are always dark. */
@@ -16,10 +16,12 @@
   --bg:#ffffff; --bar:#ffffff; --fg:#111b21; --muted:#667781; --line:#e9edef; --soft:#f0f2f5;
   --title:#1daa61; --green:#1daa61; --green-ink:#ffffff; --red:#ea0038; --press:#0000000d;
   --avatar:#dfe5e7; --avatar-ink:#ffffff; --sheet:#ffffff; --input:#f0f2f5;
+  --navbg:#ffffff; --navpill:#d9fdd3; --chipon:#d9fdd3; --chiponinkc:#0a3d1f; --chipline:#d6dbde;
   --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0b141a; --bar:#0b141a; --fg:#e9edef; --muted:#8696a0; --line:#222d34; --soft:#1f2c34;
+  --bg:#0a0f14; --bar:#0a0f14; --fg:#e9edef; --muted:#8e9ba3; --line:#222c33; --soft:#1d272e;
+  --navbg:#0e151b; --navpill:#143726; --chipon:#12392a; --chiponinkc:#e3f4e8; --chipline:#2b373f;
   --title:#e9edef; --green:#21c063; --green-ink:#0b141a; --press:#ffffff12;
   --avatar:#6a7175; --avatar-ink:#cfd4d6; --sheet:#1f2c34; --input:#2a3942; color-scheme:dark;
 }}
@@ -216,6 +218,81 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 
 #secret{position:fixed;left:0;top:0;width:80px;height:calc(env(safe-area-inset-top,0px) + 80px);z-index:50}
 @media (prefers-reduced-motion:reduce){#acceptBtn .c,.sheet{animation:none}}
+
+/* ---------- home: tabs, nav, dummy lists ---------- */
+.appbar h1.big{font-size:29px;font-weight:700;letter-spacing:-.02em;color:var(--fg);transition:opacity .16s,transform .22s}
+.appbar h1.plain{font-weight:400}
+.appbar h1.swap{opacity:0;transform:translateY(-4px)}
+#home{overflow:hidden}
+.tabs{position:relative;flex:1;overflow:hidden}
+.pane{position:absolute;inset:0;display:flex;flex-direction:column;visibility:hidden;opacity:0;transform:translateX(var(--dx,24px));
+  transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear .3s}
+.pane.on{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+.tabs .scroll{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
+.stag>*{animation:none}
+.pane.on .stag>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rp{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.14;transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+
+.nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--navbg);
+  padding:10px max(4px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(4px,env(safe-area-inset-left,0px))}
+.nb{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;color:var(--fg);border-radius:14px;padding:2px 0}
+.nb .pillw{position:relative;width:62px;height:32px;display:grid;place-items:center;border-radius:16px}
+.nb .pillw::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--navpill);transform:scaleX(.35);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.nb[aria-selected=true] .pillw::before{transform:none;opacity:1}
+.nb .pillw .ic{position:relative;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.nb[aria-selected=true] .pillw .ic{transform:scale(1.08)}
+.nb[aria-selected=true]{font-weight:700}
+.badge{position:absolute;top:-5px;right:4px;min-width:18px;height:18px;border-radius:9px;background:var(--green);color:var(--green-ink);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;font-style:normal}
+.badge:empty{display:none}
+
+.fab,.fab.rp{position:absolute;z-index:5}
+.fab.pop{animation:pop .36s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.fab{bottom:20px;border-radius:18px;width:60px;height:60px}
+
+.searchpill{margin:6px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));height:48px;border-radius:24px;background:var(--soft);display:flex;align-items:center;gap:14px;padding:0 18px;color:var(--muted);font-size:17px}
+.chipsrow{display:flex;gap:8px;overflow-x:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));scrollbar-width:none}
+.chipsrow::-webkit-scrollbar{display:none}
+.fchip{flex:none;border:1px solid var(--chipline);border-radius:20px;padding:8px 16px;font-size:15.5px;color:var(--muted);transition:background .2s,color .2s,border-color .2s,transform .15s}
+.fchip b{font-weight:400;margin-left:4px}
+.fchip:active{transform:scale(.95)}
+.fchip.on{background:var(--chipon);border-color:transparent;color:var(--chiponinkc)}
+.archrow{display:flex;align-items:center;gap:18px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(24px,env(safe-area-inset-left,0px));color:var(--muted);font-size:17px;font-weight:600}
+.archrow svg{width:26px;height:26px}
+.row .nm.miss{color:var(--red)}
+.row .meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px;align-self:flex-start;padding-top:2px}
+.row .tm{font-size:12.5px;color:var(--muted)}
+.row.unread .tm{color:var(--green)}
+.row.unread .sub{color:var(--muted)}
+.cnt{min-width:22px;height:22px;border-radius:11px;background:var(--green);color:var(--green-ink);font-size:12.5px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.row .av.tint{--avatar:#26333b;--avatar-ink:#9db0bb}
+.row .av.tint svg{width:55%;height:55%}
+.hline{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.hline svg{width:17px;height:17px;flex:none}
+
+.quick{display:flex;gap:6px;overflow-x:auto;padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.qb{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);padding:6px 0;border-radius:16px}
+.qb .c{width:62px;height:62px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--fg);overflow:hidden;transition:transform .15s}
+.qb:active .c{transform:scale(.92)}
+.qb .c.av{background:var(--avatar) center/cover no-repeat;color:var(--avatar-ink)}
+.qb .c svg{width:26px;height:26px}
+.qb .c.av svg{width:100%;height:100%}
+.qb span.l{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qb.shake .c{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-4px)}60%{transform:translateX(4px)}100%{transform:none}}
+.upd{animation:drop .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.stub{padding:28px 28px 8px;display:flex;flex-direction:column;gap:10px;color:var(--muted);font-size:15px;line-height:1.45}
+.stub h3{margin:0;color:var(--fg);font-size:19px}
+.bigbtn{align-self:flex-start;margin-top:6px;background:var(--green);color:var(--green-ink);border-radius:24px;padding:12px 22px;font-weight:700;font-size:15px}
+.sechead{font-size:17px;font-weight:700;padding:16px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+.ring-av{padding:2px;border-radius:50%;background:conic-gradient(var(--green) 0 62%,transparent 62% 66%,var(--green) 66% 100%)}
+.ring-av .av{border:3px solid var(--bg);width:52px;height:52px}
+@media (prefers-reduced-motion:reduce){.pane,.pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -237,6 +314,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.2L15 3H9L7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></symbol>
+    <symbol id="i-newchat" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9h-4v4h-2v-4H7V9h4V5h2v4h4v2z"/></symbol>
+    <symbol id="i-status" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="9 3"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><path d="M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3zm-8 0c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M9 3 7.2 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.2L15 3H9zm3 15c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><path d="M20.5 6 19 4H5L3.5 6H3v2h1v11c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8h1V6h-.5zM12 18l-4-4h2.5v-3h3v3H16l-4 4z"/></symbol>
+    <symbol id="i-calladd" viewBox="0 0 24 24"><path d="M20 2h-2v2h-2v2h2v2h2V6h2V4h-2V2zM6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM7 12h4v4H7z"/></symbol>
+    <symbol id="i-keypad" viewBox="0 0 24 24"><g><circle cx="6" cy="4.5" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="18" cy="4.5" r="2"/><circle cx="6" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="18" cy="10" r="2"/><circle cx="6" cy="15.5" r="2"/><circle cx="12" cy="15.5" r="2"/><circle cx="18" cy="15.5" r="2"/><circle cx="12" cy="21" r="2"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M16 9V4h1V2H7v2h1v5c0 1.7-1.3 3-3 3v2h5.2v7h1.6v-7H19v-2c-1.7 0-3-1.3-3-3z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.9 12c0-1.7 1.4-3.1 3.1-3.1h4V7H7c-2.8 0-5 2.2-5 5s2.2 5 5 5h4v-1.9H7c-1.7 0-3.1-1.4-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.7 0 3.1 1.4 3.1 3.1s-1.4 3.1-3.1 3.1h-4V17h4c2.8 0 5-2.2 5-5s-2.2-5-5-5z"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></symbol>
     <symbol id="i-logo" viewBox="6 8 92 92">
       <clipPath id="logoClip"><path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6Z"/></clipPath>
       <path d="M12 14L57.46 18.16A38 38 0 1 1 16.16 59.46Z" fill="var(--green)" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/>
@@ -250,29 +340,74 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 
 <!-- HOME -->
 <section id="home" class="screen">
-  <header class="appbar">
-    <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
-    <h1>WhatsUp</h1>
-    <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
+  <header class="appbar" id="homeBar">
+    <h1 id="homeTitle" class="big">What’s Up</h1>
+    <button class="iconbtn rp" id="hCam" aria-label="Camera"><svg class="ic"><use href="#i-camera"/></svg></button>
+    <button class="iconbtn rp" id="hSearch" aria-label="Search" hidden><svg class="ic"><use href="#i-search"/></svg></button>
+    <button class="iconbtn rp" id="menuBtn" aria-label="Menu"><svg class="ic"><use href="#i-more"/></svg></button>
   </header>
-  <div class="scroll">
-    <div class="upd" id="updCard" role="status" hidden>
-      <div class="top">
-        <span class="ico"><svg class="ic"><use href="#i-download"/></svg></span>
-        <div><div class="t">A new version is ready</div><div class="d" id="updMsg"></div></div>
-      </div>
-      <div class="bar" id="updBar" hidden><i id="updFill"></i></div>
-      <div class="btns" id="updBtns"><button id="updLater">Later</button><button class="go" id="updGo">Update now</button></div>
+  <div class="upd" id="updCard" role="status" hidden>
+    <div class="top">
+      <span class="ico"><svg class="ic"><use href="#i-download"/></svg></span>
+      <div><div class="t">A new version is ready</div><div class="d" id="updMsg"></div></div>
     </div>
-    <div class="section" id="homeSection">Calls</div>
-    <div id="contactList"></div>
-    <div class="empty" id="homeEmpty" hidden>
-      <div class="av"><svg><use href="#i-person"/></svg></div>
-      <div>No contacts yet. Add a contact with their photo and video clips to start calling.</div>
-      <button class="pill" id="emptyAdd">Add contact</button>
-    </div>
+    <div class="bar" id="updBar" hidden><i id="updFill"></i></div>
+    <div class="btns" id="updBtns"><button id="updLater">Later</button><button class="go" id="updGo">Update now</button></div>
   </div>
-  <button class="fab" id="fab" aria-label="Edit contacts"><svg class="ic"><use href="#i-edit"/></svg></button>
+
+  <div class="tabs" id="tabs">
+    <!-- CHATS: dummy -->
+    <div class="pane on" id="pane-chats">
+      <div class="scroll">
+        <div class="searchpill rp"><svg class="ic"><use href="#i-search"/></svg><span>Search</span></div>
+        <div class="chipsrow" id="chipsRow">
+          <button class="fchip on">All</button>
+          <button class="fchip">Unread <b id="cntUnread"></b></button>
+          <button class="fchip">Favorites</button>
+          <button class="fchip">Groups <b id="cntGroups"></b></button>
+          <button class="fchip">Friends</button>
+        </div>
+        <div class="stag" id="chatList"></div>
+      </div>
+    </div>
+
+    <!-- UPDATES: dummy -->
+    <div class="pane" id="pane-updates">
+      <div class="scroll">
+        <div class="stag" id="updatesList"></div>
+      </div>
+    </div>
+
+    <!-- COMMUNITIES: dummy -->
+    <div class="pane" id="pane-communities">
+      <div class="scroll">
+        <div class="stag" id="commList"></div>
+      </div>
+    </div>
+
+    <!-- CALLS: the only working tab -->
+    <div class="pane" id="pane-calls">
+      <div class="scroll">
+        <div class="quick" id="quick"></div>
+        <div class="section" id="homeSection">Recent</div>
+        <div class="stag" id="contactList"></div>
+        <div class="empty" id="homeEmpty" hidden>
+          <div class="av"><svg><use href="#i-person"/></svg></div>
+          <div>No contacts yet. Add a contact with their photo and video clips to start calling.</div>
+          <button class="pill rp" id="emptyAdd">Add contact</button>
+        </div>
+      </div>
+    </div>
+    <button class="fab rp" id="fab" aria-label="New"><svg class="ic" id="fabIc"><use href="#i-newchat"/></svg></button>
+  </div>
+
+  <nav class="nav" id="nav" role="tablist">
+    <button class="nb rp" role="tab" data-tab="chats" aria-selected="true"><span class="pillw"><svg class="ic"><use href="#i-chat"/></svg><b class="badge" id="navBadge"></b></span><span>Chats</span></button>
+    <button class="nb rp" role="tab" data-tab="updates" aria-selected="false"><span class="pillw"><svg class="ic"><use href="#i-status"/></svg></span><span>Updates</span></button>
+    <button class="nb rp" role="tab" data-tab="communities" aria-selected="false"><span class="pillw"><svg class="ic"><use href="#i-people"/></svg></span><span>Communities</span></button>
+    <button class="nb rp" role="tab" data-tab="calls" aria-selected="false"><span class="pillw"><svg class="ic"><use href="#i-phone"/></svg></span><span>Calls</span></button>
+  </nav>
+
   <div class="scrim" id="scrim" hidden></div>
   <div class="menu" id="menu" hidden>
     <button id="mEdit">Edit contacts</button>
@@ -584,19 +719,144 @@ $('#pinCancel').onclick = () => { pinCb = null; if (pinReturn === 'settings'){ s
 function sortedByRecent(){
   return contacts.slice().sort((a, b) => ((b.last && b.last.t) || 0) - ((a.last && a.last.t) || 0) || nameOf(a).localeCompare(nameOf(b)));
 }
+/* ---------- home: bottom tabs. Only Calls does anything; Chats, Updates and Communities are for show. ---------- */
+const TABS = ['chats', 'updates', 'communities', 'calls'];
+const TITLES = {chats: 'What’s Up', updates: 'Updates', communities: 'Communities', calls: 'Calls'};
+const FAB = {chats: 'i-newchat', updates: 'i-camera', communities: null, calls: 'i-calladd'};
+let tab = 'chats';
+const DUMMY_CHATS = [
+  {n:'Study Group 2026', s:'Rafi: Photo', ic:'i-photo', t:'4:10 PM', u:36, g:1},
+  {n:'Class Notes', s:'Nadia: Thanks, I will send it tonight', t:'4:02 PM', u:3, g:1},
+  {n:'Batch 2026 (Science)', s:'Maruf: Photo', ic:'i-photo', t:'1:43 PM', g:1},
+  {n:'Tanvir', s:'https://youtu.be/…', ic:'i-link', t:'1:31 PM'},
+  {n:'City College Alumni', s:'Sumi: Photo', ic:'i-photo', t:'1:06 PM', u:1, g:1},
+  {n:'Weekend Plans', s:'Sayeed: See you all at 6', t:'12:48 PM', u:10, g:1},
+  {n:'Reading Circle', s:'Anika: Chapter four is up', t:'12:13 PM', u:2, g:1},
+  {n:'Rahim', s:'Okay, talk later', t:'11:20 AM'},
+  {n:'Lab Partners', s:'Mim: Report is due on Sunday', t:'10:05 AM', u:4, g:1},
+  {n:'Neighbourhood', s:'Karim: Water supply is back', t:'Yesterday', u:6, g:1},
+  {n:'Ayesha', s:'Sent you the file', t:'Yesterday'},
+  {n:'Football Sunday', s:'Shaon: Who is bringing the ball?', t:'Tuesday', g:1}
+];
+const DUMMY_STATUS = [
+  {n:'Nusrat', s:'Today, 3:12 PM'}, {n:'Imran', s:'Today, 1:40 PM'}, {n:'Tithi', s:'Today, 9:05 AM'}, {n:'Zubair', s:'Yesterday, 8:30 PM'}
+];
+const DUMMY_CHANNELS = [
+  {n:'Daily Science', s:'New experiment this week', t:'2:15 PM'}, {n:'Study Tips', s:'Five habits that actually help', t:'Yesterday'}, {n:'Campus News', s:'Exam timetable published', t:'Tuesday'}
+];
+const AVC = ['#3b5b6e', '#5b4b7a', '#6e4b4b', '#3f6b57', '#7a6a3b', '#44566f'];
+function dummyAv(x, i, big){
+  const av = mk('div', 'av tint'); av.style.setProperty('--avatar', AVC[i % AVC.length] + '55');
+  av.innerHTML = '<svg viewBox="0 0 24 24"><use href="#' + (x.g ? 'i-people' : 'i-person') + '"/></svg>';
+  if (!x.g) av.innerHTML = PERSON;
+  return av;
+}
+function dummyRow(x, i){
+  const row = mk('div', 'row rp' + (x.u ? ' unread' : '')); row.style.setProperty('--i', Math.min(i, 10));
+  const txt = mk('div', 'txt'); const sub = mk('div', 'sub');
+  if (x.ic){ sub.innerHTML = '<svg class="ic"><use href="#' + x.ic + '"/></svg>'; }
+  sub.append(document.createTextNode(x.s));
+  txt.append(mk('div', 'nm', x.n), sub);
+  const meta = mk('div', 'meta'); meta.append(mk('div', 'tm', x.t || ''));
+  if (x.u) meta.append(mk('div', 'cnt', String(x.u)));
+  row.append(dummyAv(x, i), txt, meta); return row;
+}
+function renderDummy(){
+  const cl = $('#chatList'); cl.textContent = '';
+  const arch = mk('div', 'archrow rp'); arch.innerHTML = '<svg class="ic"><use href="#i-archive"/></svg><span>Archived</span>'; arch.style.setProperty('--i', 0);
+  cl.append(arch);
+  DUMMY_CHATS.forEach((x, i) => cl.append(dummyRow(x, i + 1)));
+  const unread = DUMMY_CHATS.filter(x => x.u).length, groups = DUMMY_CHATS.filter(x => x.g).length;
+  $('#cntUnread').textContent = unread; $('#cntGroups').textContent = groups; $('#navBadge').textContent = unread;
+  const ul = $('#updatesList'); ul.textContent = '';
+  const h = mk('div', 'sechead', 'Status'); ul.append(h);
+  const mine = mk('div', 'row rp'); mine.style.setProperty('--i', 1);
+  const mav = mk('div', 'av tint'); mav.innerHTML = PERSON;
+  const mt = mk('div', 'txt'); mt.append(mk('div', 'nm', 'My status'), mk('div', 'sub', 'Tap to add status update'));
+  mine.append(mav, mt); ul.append(mine);
+  DUMMY_STATUS.forEach((x, i) => {
+    const row = mk('div', 'row rp'); row.style.setProperty('--i', Math.min(i + 2, 10));
+    const w = mk('div', 'ring-av'); const av = mk('div', 'av tint'); av.style.setProperty('--avatar', AVC[i % AVC.length] + '88'); av.innerHTML = PERSON; w.append(av);
+    const t = mk('div', 'txt'); t.append(mk('div', 'nm', x.n), mk('div', 'sub', x.s));
+    row.append(w, t); ul.append(row);
+  });
+  const ch = mk('div', 'sechead', 'Channels'); ch.style.setProperty('--i', 7); ul.append(ch);
+  DUMMY_CHANNELS.forEach((x, i) => ul.append(dummyRow(x, i + 8)));
+  const cm = $('#commList'); cm.textContent = '';
+  const stub = mk('div', 'stub'); stub.style.setProperty('--i', 0);
+  stub.innerHTML = '<h3>Stay connected with a community</h3><div>Communities bring members together in topic-based groups. Any community you are added to will appear here.</div><button class="bigbtn rp">Start your community</button>';
+  cm.append(stub);
+}
+
+function paintTab(name){
+  TABS.forEach(t => {
+    const b = document.querySelector('.nb[data-tab="' + t + '"]');
+    b.setAttribute('aria-selected', String(t === name));
+  });
+  $('#hCam').hidden = name !== 'chats';
+  $('#hSearch').hidden = name !== 'updates' && name !== 'calls';
+  const f = FAB[name]; $('#fab').hidden = !f;
+  if (f){ $('#fabIc').innerHTML = '<use href="#' + f + '"/>'; $('#fab').setAttribute('aria-label', name === 'calls' ? 'Manage contacts' : 'New'); }
+}
+function setTab(name, instant){
+  if (!TABS.includes(name)) return;
+  const from = tab, dir = TABS.indexOf(name) >= TABS.indexOf(from) ? 1 : -1;
+  const next = $('#pane-' + name), prev = $('#pane-' + from);
+  if (name !== from){
+    next.style.setProperty('--dx', (24 * dir) + 'px');
+    prev.style.setProperty('--dx', (-24 * dir) + 'px');
+    void next.offsetWidth;
+    prev.classList.remove('on'); next.classList.add('on');
+    const h = $('#homeTitle'); h.classList.add('swap');
+    setTimeout(() => { h.textContent = TITLES[name]; h.classList.toggle('big', name === 'chats'); h.classList.toggle('plain', name !== 'chats'); h.classList.remove('swap'); }, instant ? 0 : 150);
+  }
+  tab = name; paintTab(name);
+  const fab = $('#fab'); fab.classList.remove('pop'); void fab.offsetWidth; if (!fab.hidden) fab.classList.add('pop');
+  if (name === 'calls') renderHome();
+  checkUpdate(false);
+}
+document.querySelectorAll('.nb').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.querySelectorAll('.fchip').forEach(c => c.onclick = () => {
+  document.querySelectorAll('.fchip').forEach(x => x.classList.toggle('on', x === c));   // looks selected; the list does not change
+});
+
+/* touch ripple on anything that is meant to feel pressable */
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest && e.target.closest('.rp'); if (!t) return;
+  const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const s = mk('span', 'rip'); s.style.width = s.style.height = d + 'px';
+  s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
+  t.append(s); setTimeout(() => s.remove(), 650);
+}, {passive: true});
+
+/* Calls tab: this is the working part */
 function renderHome(){
   const list = $('#contactList'); list.textContent = '';
   const has = contacts.length > 0;
   $('#homeEmpty').hidden = has; $('#homeSection').hidden = !has;
-  sortedByRecent().forEach(c => {
-    const row = mk('div', 'row'); row.setAttribute('role', 'button'); row.tabIndex = 0;
+  const recent = sortedByRecent();
+  // quick row: Call, Schedule and Keypad, then the people you call most recently
+  const q = $('#quick'); q.textContent = '';
+  const qb = (ico, label, fn) => { const b = mk('button', 'qb'); const c = mk('span', 'c rp'); c.innerHTML = '<svg class="ic"><use href="#' + ico + '"/></svg>'; b.append(c, mk('span', 'l', label)); b.onclick = fn; return b; };
+  const top = recent[0];
+  q.append(
+    qb('i-phone', 'Call', () => { if (top) callNow(top); else gate(() => openEdit(newContact(), true)); }),
+    qb('i-cal', 'Schedule', () => { if (top) openSheet(top); else gate(() => openEdit(newContact(), true)); }),
+    (() => { const b = qb('i-keypad', 'Keypad', () => { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }); return b; })()
+  );
+  recent.slice(0, 5).forEach(c => {
+    const b = mk('button', 'qb'); const av = mk('span', 'c av'); paintAv(av, c);
+    b.append(av, mk('span', 'l', nameOf(c))); b.onclick = () => openSheet(c); q.append(b);
+  });
+  recent.forEach((c, i) => {
+    const row = mk('div', 'row rp'); row.setAttribute('role', 'button'); row.tabIndex = 0; row.style.setProperty('--i', Math.min(i, 10));
     const av = mk('div', 'av'); paintAv(av, c);
     const txt = mk('div', 'txt');
     const sub = mk('div', 'sub');
     if (c.last){ sub.innerHTML = ARROW[c.last.type] || ''; sub.append(document.createTextNode(when(c.last.t))); }
     else { const n = clipsFor(c).length; sub.textContent = n ? plural(n, 'video clip') : 'No clips yet'; }
-    txt.append(mk('div', 'nm', nameOf(c)), sub);
-    const end = mk('button', 'end'); end.setAttribute('aria-label', 'Video call ' + nameOf(c));
+    txt.append(mk('div', 'nm' + (c.last && c.last.type === 'missed' ? ' miss' : ''), nameOf(c)), sub);
+    const end = mk('button', 'end rp'); end.setAttribute('aria-label', 'Video call ' + nameOf(c));
     end.innerHTML = '<svg class="ic"><use href="#i-video"/></svg>';
     end.onclick = e => { e.stopPropagation(); callNow(c); };
     row.onclick = () => openSheet(c);
@@ -610,8 +870,10 @@ $('#menuBtn').onclick = () => { const o = $('#menu').hidden; $('#menu').hidden =
 $('#scrim').onclick = closeMenu;
 $('#mEdit').onclick = () => { closeMenu(); gate(openEditList); };
 $('#mSettings').onclick = () => { closeMenu(); gate(openSettings); };
-$('#fab').onclick = () => gate(openEditList);
+$('#fab').onclick = () => { if (tab === 'calls') gate(openEditList); };   // other tabs: for show only
 $('#emptyAdd').onclick = () => gate(() => openEdit(newContact(), true));
+renderDummy();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 
 /* contact sheet */
 let sheetC = null;
@@ -848,8 +1110,8 @@ function paintCall(){
 }
 function clearTimers(){ [pendingT, connectT, missedT, endedT].forEach(clearTimeout); clearInterval(timerT); clearInterval(clockT); }
 
-function callNow(c){ startCall(c, 'out', 0); }
-function getCallFrom(c, secs){ startCall(c, 'in', secs); }
+function callNow(c){ if (tab !== 'calls') setTab('calls', true); startCall(c, 'out', 0); }
+function getCallFrom(c, secs){ if (tab !== 'calls') setTab('calls', true); startCall(c, 'in', secs); }
 
 async function startCall(c, kind, delay){
   if (starting) return;
@@ -1040,7 +1302,7 @@ async function startUpdate(){
     let st; try { st = JSON.parse(NAT.downloadStatus(id)); } catch(e){ return; }
     if (st.status === 'success'){
       clearInterval(dlT);
-      setDl('done', 'Downloaded. Tap the “WhatsUp update” notification to install it, or tap Open downloads.', 100);
+      setDl('done', 'Downloaded. Tap the “What’s Up update” notification to install it, or tap Open downloads.', 100);
     } else if (st.status === 'failed' || (st.status === 'unknown' && ++unknowns > 3)){
       fail(failText(st.reason));
     } else if (st.status === 'paused' || st.status === 'pending'){

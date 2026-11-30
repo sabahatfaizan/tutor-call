@@ -1,4 +1,4 @@
-# WhatsUp
+# What's Up
 
 A phone app that looks like a video call with the tutor: it plays her pre-recorded clips in random order while showing the phone's live front camera in the corner.
 
