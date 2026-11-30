@@ -17,7 +17,7 @@ BUBBLE = _bubble_path()
 BOX_C, BOX_SIZE = (370, 370), 463      # bubble's visual centre and width in the 740 box
 
 def bubble(bub, mark):
-    s = 3.3                              # Cznnect mark (64 box) scale
+    s = 4.2                              # Cznnect mark (64 box) scale
     mx, my = 372 - 32*s, 372 - 32*s
     return f'''
 <defs><clipPath id="o"><path d="{OUTER}"/></clipPath></defs>
