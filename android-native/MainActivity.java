@@ -46,6 +46,7 @@ public class MainActivity extends BridgeActivity {
 
     private boolean immersive = false;
     private boolean lightBars = false;
+    private boolean screenOn = false;   // keep the screen awake (during calls)
     private int barColour = 0xFF0A0F14;
 
     @Override
@@ -108,11 +109,11 @@ public class MainActivity extends BridgeActivity {
         if (immersive) {
             c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             c.hide(WindowInsetsCompat.Type.systemBars());
-            win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             c.show(WindowInsetsCompat.Type.systemBars());
-            win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
+        if (immersive || screenOn) win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         View content = findViewById(android.R.id.content);
         if (content != null) ViewCompat.requestApplyInsets(content);
     }
@@ -334,6 +335,14 @@ public class MainActivity extends BridgeActivity {
                     lightBars = lightBackground;
                     applyBars();
                 }
+            });
+        }
+
+        // Keeps the screen awake while a call is on, without hiding the phone's bars.
+        @JavascriptInterface
+        public void screenOn(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { screenOn = on; applyBars(); }
             });
         }
 

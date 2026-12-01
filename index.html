@@ -180,6 +180,17 @@ html.app .menu{top:8px}
 .c.red{background:#ea0038}.c.green{background:#1daa61}
 .c.red svg,.cb.end svg{transform:rotate(135deg)}
 #acceptBtn .c{animation:bob 1.2s ease-in-out infinite}
+/* before the call connects, your own front camera fills the screen, like the real app */
+#ringing{background:#000}
+.ringcam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.ringcam.mirror{transform:scaleX(-1)}
+#ringing:not(.nocam) .ringbg{display:none}
+#ringing.nocam .ringcam{display:none}
+.ringshade{position:absolute;inset:0;background:linear-gradient(#0009,#0000 28%,#0000 62%,#000a);pointer-events:none}
+#ringing .topbar{background:none}
+.ringtop .av{width:76px;height:76px;margin-bottom:8px;--avatar:#6a7175;--avatar-ink:#cfd4d6}
+#inBtns{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 56px)}
+#inBtns .rb{color:#fff;text-shadow:0 1px 4px #0009}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
 /* ---------- idle (waiting for a scheduled call) ---------- */
@@ -650,18 +661,30 @@ html.app .menu{top:8px}
 <section id="idle" class="screen" hidden><div id="idleClock"></div></section>
 
 <!-- RINGING -->
-<section id="ringing" class="screen dark" hidden>
+<section id="ringing" class="screen dark">
   <div class="ringbg" id="ringBg"></div>
-  <div class="ring">
-    <div class="lockline"><svg><use href="#i-lock"/></svg>End-to-end encrypted</div>
+  <video id="ringCam" class="ringcam mirror" playsinline webkit-playsinline muted autoplay></video>
+  <div class="ringshade"></div>
+  <div class="topbar ringtop">
     <div class="av" id="ringAv"></div>
-    <div class="who" id="ringName"></div>
-    <div class="what" id="ringWhat">Incoming video call</div>
-    <div class="spacer"></div>
-    <div class="ringbtns">
-      <button class="rb" id="declineBtn"><span class="c red"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></span><span id="declineLbl">Decline</span></button>
-      <button class="rb" id="acceptBtn"><span class="c green"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg></span>Accept</button>
-    </div>
+    <div class="nm" id="ringName"></div>
+    <div class="subl" id="ringWhat">Calling…</div>
+  </div>
+  <div class="side" id="ringSide">
+    <button class="sb" id="rAdd" aria-label="Add people"><svg viewBox="0 0 24 24"><use href="#i-addp"/></svg></button>
+    <button class="sb" id="rFlip" aria-label="Switch camera"><svg viewBox="0 0 24 24"><use href="#i-flip"/></svg></button>
+    <button class="sb" id="rFx" aria-label="Effects"><svg viewBox="0 0 24 24"><use href="#i-wand"/></svg></button>
+  </div>
+  <div class="ctrls" id="ringCtrls">
+    <button class="cb" id="rMore" aria-label="More"><svg viewBox="0 0 24 24"><use href="#i-dots"/></svg></button>
+    <button class="cb on" id="rSpk" aria-label="Speaker"><svg viewBox="0 0 24 24"><use href="#i-spk"/></svg></button>
+    <button class="cb" id="rCam" aria-label="Camera"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg></button>
+    <button class="cb" id="rMic" aria-label="Microphone"><svg viewBox="0 0 24 24"><use href="#i-mic"/></svg></button>
+    <button class="cb end" id="ringEnd" aria-label="End call"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
+  </div>
+  <div class="ringbtns" id="inBtns">
+    <button class="rb" id="declineBtn"><span class="c red"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></span><span id="declineLbl">Decline</span></button>
+    <button class="rb" id="acceptBtn"><span class="c green"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg></span>Accept</button>
   </div>
 </section>
 
@@ -799,7 +822,8 @@ function nativeBars(){
     const N = window.TCNative; if (!N || !N.bars) return;
     const light = !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
     const bg = FULL.has(curScreen) ? '#000000' : (getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (light ? '#ffffff' : '#0a0f14'));
-    N.bars(FULL.has(curScreen), bg, FULL.has(curScreen) ? false : light);
+    N.bars(false, bg, FULL.has(curScreen) ? false : light);          // the phone's bars stay visible, black during calls
+    if (N.screenOn) N.screenOn(FULL.has(curScreen));                 // and the screen stays on while a call is up
   } catch(e){}
 }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', nativeBars); } catch(e){}
@@ -1505,6 +1529,8 @@ async function startCam(){
     local.srcObject = stream; local.play().catch(() => {});
     local.classList.toggle('mirror', facing === 'user');
     pip.classList.toggle('nocam', camOff);
+    const rc = $('#ringCam'); rc.srcObject = stream; rc.classList.toggle('mirror', facing === 'user'); rc.play().catch(() => {});
+    if (curScreen === 'ringing') syncRing();
   } catch(e){ pip.classList.add('nocam'); }
 }
 function stopCam(){ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
@@ -1589,8 +1615,11 @@ function beginRinging(){
   clearInterval(clockT);
   show('ringing');
   const incoming = callKind === 'in';
-  $('#acceptBtn').hidden = !incoming;
-  $('#declineLbl').textContent = incoming ? 'Decline' : 'End';
+  $('#inBtns').hidden = !incoming; $('#ringCtrls').hidden = incoming; $('#ringSide').hidden = incoming;
+  $('#ringAv').hidden = !incoming;
+  const rc = $('#ringCam');
+  if (stream){ rc.srcObject = stream; rc.classList.toggle('mirror', facing === 'user'); rc.play().catch(() => {}); }
+  syncRing();
   $('#ringWhat').textContent = incoming ? 'Incoming video call' : 'Calling…';
   startRing(incoming ? 'in' : 'out');
   clearTimeout(missedT); clearTimeout(connectT);
@@ -1604,6 +1633,20 @@ function beginRinging(){
 }
 $('#acceptBtn').onclick = () => { unlockVideos(); audio(); goFull(); connectCall(); };
 $('#declineBtn').onclick = () => { if (callKind === 'in') setLast(cc, 'missed'); goHome(); };
+$('#ringEnd').onclick = () => $('#declineBtn').onclick();
+/* the calling screen's buttons share their state with the in-call ones */
+function syncRing(){
+  [['#rSpk', '#spkBtn'], ['#rMic', '#micBtn'], ['#rCam', '#camBtn']].forEach(([r, c]) => {
+    $(r).className = $(c).className;
+    $(r).querySelector('use').setAttribute('href', $(c).querySelector('use').getAttribute('href'));
+  });
+  $('#ringing').classList.toggle('nocam', camOff || !stream);
+}
+$('#rSpk').onclick = () => { $('#spkBtn').onclick(); syncRing(); };
+$('#rMic').onclick = () => { $('#micBtn').onclick(); syncRing(); };
+$('#rCam').onclick = () => { $('#camBtn').onclick(); syncRing(); };
+$('#rFlip').onclick = () => { $('#flipBtn').onclick(); };
+['#rMore', '#rAdd', '#rFx'].forEach(id => $(id).onclick = () => {});
 
 function connectCall(){
   clearTimeout(missedT); clearTimeout(connectT); stopRing();
