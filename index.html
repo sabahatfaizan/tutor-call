@@ -55,6 +55,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 html.app .appbar{padding-top:0}
 html.app .menu{top:8px}
 
+/* ---------- loading screen ---------- */
+#splash{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;transition:opacity .3s ease}
+#splash .slogo{width:118px;height:118px;color:var(--splashfg,var(--green))}
+#splash .sfrom{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);display:flex;flex-direction:column;align-items:center;gap:1px}
+#splash .sfrom span{font-size:13px;color:var(--muted)}
+#splash .sfrom b{font-size:16px;font-weight:600;letter-spacing:.03em;color:var(--fg)}
+#splash.out{opacity:0;pointer-events:none}
+#home.waking{opacity:.55}
+#home{transition:opacity .35s ease}
+@media (prefers-color-scheme:dark){:root{--splashfg:#ffffff}}
+
 /* ---------- avatar ---------- */
 .av{border-radius:50%;background:var(--avatar) center/cover no-repeat;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--avatar-ink)}
 .av svg{width:100%;height:100%}
@@ -350,6 +361,18 @@ html.app .menu{top:8px}
 </style>
 </head>
 <body>
+<!-- Loading screen, like WhatsApp: the logo alone in the middle, "from …" at the bottom, then the chats fade in.
+     It matches Android's own launch screen (same logo, size and background), so the hand-over is seamless. -->
+<div id="splash" aria-hidden="true">
+  <svg class="slogo" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(50 50) scale(0.1166) translate(-370 -370)">
+    <defs><clipPath id="splClip"><path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6Z"/></clipPath></defs>
+    <path d="M172 572L195.9 484.4A210 210 0 1 1 276.7 557.1Z" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="miter" stroke-miterlimit="8"/>
+    <g transform="translate(237.6 237.6) scale(4.2)">
+      <path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6ZM19 16A3 3 0 0 0 16 19V45A3 3 0 0 0 19 48H45A3 3 0 0 0 48 45V19A3 3 0 0 0 45 16Z" fill="currentColor" fill-rule="evenodd"/>
+      <g clip-path="url(#splClip)"><path d="M0 64L64 0" stroke="currentColor" stroke-width="10"/></g>
+    </g></g></svg>
+  <div class="sfrom"><span>from</span><b>Cznnect</b></div>
+</div>
 
 <!-- SVG icons -->
 <svg width="0" height="0" style="position:absolute">
@@ -1884,6 +1907,23 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   renderHome();
   checkUpdate(false);
 })();
+})();
+</script>
+<script>
+/* Hide the loading screen once the app is ready (at least ~0.8 s, like WhatsApp), then let the chats brighten in. */
+(() => {
+  const sp = document.getElementById('splash'), home = document.getElementById('home');
+  if (home) home.classList.add('waking');
+  const go = () => {
+    const wait = Math.max(0, 800 - performance.now());
+    setTimeout(() => {
+      sp.classList.add('out');
+      setTimeout(() => { if (home) home.classList.remove('waking'); }, 60);
+      setTimeout(() => sp.remove(), 400);
+    }, wait);
+  };
+  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  setTimeout(() => { if (sp.isConnected) { sp.classList.add('out'); if (home) home.classList.remove('waking'); setTimeout(() => sp.remove(), 400); } }, 4000);
 })();
 </script>
 </body>

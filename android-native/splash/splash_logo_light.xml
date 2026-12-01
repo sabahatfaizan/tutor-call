@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch-screen logo: the WhatsUp ring bubble with the mark inside, in one colour, no background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="30.616" android:translateY="30.616" android:scaleX="0.0632" android:scaleY="0.0632">
+    <path android:pathData="M172,572L195.9,484.4A210,210 0,1 1,276.7 557.1Z" android:fillColor="#00000000" android:strokeColor="#FF1DAA61" android:strokeWidth="36" android:strokeLineJoin="miter" android:strokeMiterLimit="8"/>
+    <group android:translateX="237.6" android:translateY="237.6" android:scaleX="4.2" android:scaleY="4.2">
+      <path android:fillType="evenOdd" android:fillColor="#FF1DAA61" android:pathData="M12,6H52A6,6 0,0 1,58 12V52A6,6 0,0 1,52 58H12A6,6 0,0 1,6 52V12A6,6 0,0 1,12 6ZM19,16A3,3 0,0 0,16 19V45A3,3 0,0 0,19 48H45A3,3 0,0 0,48 45V19A3,3 0,0 0,45 16Z"/>
+      <group>
+        <clip-path android:pathData="M12,6H52A6,6 0,0 1,58 12V52A6,6 0,0 1,52 58H12A6,6 0,0 1,6 52V12A6,6 0,0 1,12 6Z"/>
+        <path android:pathData="M0,64L64,0" android:strokeColor="#FF1DAA61" android:strokeWidth="10"/>
+      </group>
+    </group>
+  </group>
+</vector>

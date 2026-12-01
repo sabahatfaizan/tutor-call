@@ -87,6 +87,18 @@ jobs:
           grep -q "fileprovider" android/app/src/main/AndroidManifest.xml
           grep -q "cache-path" android/app/src/main/res/xml/file_paths.xml
 
+      - name: Launch screen like WhatsApp (logo only, plain background)
+        run: |
+          R=android/app/src/main/res
+          mkdir -p $R/drawable $R/drawable-night $R/values-v31 $R/values-night-v31
+          cp android-native/splash/splash_logo_light.xml $R/drawable/splash_logo_light.xml
+          cp android-native/splash/splash_logo_dark.xml $R/drawable/splash_logo_dark.xml
+          cp android-native/splash/splash_plain_bg.xml $R/drawable/splash_plain_bg.xml
+          cp android-native/splash/splash_plain_bg_night.xml $R/drawable-night/splash_plain_bg.xml
+          cp android-native/splash/styles-v31.xml $R/values-v31/styles.xml
+          cp android-native/splash/styles-night-v31.xml $R/values-night-v31/styles.xml
+          grep -n "AppTheme.NoActionBar\"" $R/values/styles.xml
+
       - name: Sign with the fixed key and raise the version
         # A fixed key plus a version number that rises each build lets a new APK install over the old one.
         run: |

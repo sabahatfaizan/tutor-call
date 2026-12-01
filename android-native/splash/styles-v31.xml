@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ launch screen: only the logo on a plain background (overrides Capacitor's default). -->
+<resources>
+    <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#FFFFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_light</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFFFF</item>
+        <item name="android:windowBackground">@drawable/splash_plain_bg</item>
+    </style>
+</resources>
