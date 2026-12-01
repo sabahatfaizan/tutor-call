@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>WhatsUp</title>
+<script>if(window.TCNative)document.documentElement.classList.add('app')</script>
 <style>
 /* Layout: one full-screen "screen" at a time. App pages follow the phone's light/dark theme like a messenger;
    ringing and in-call screens are always dark. */
@@ -38,7 +39,7 @@ svg{display:block}
 button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visible,.row:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
 /* ---------- app bar ---------- */
-.appbar{display:flex;align-items:center;gap:8px;min-height:60px;background:var(--bar);
+.appbar{display:flex;align-items:center;gap:8px;min-height:56px;background:var(--bar);
   padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));flex:none}
 .appbar h1{font-size:23px;font-weight:600;margin:0;flex:1;color:var(--title);letter-spacing:-.01em}
 .appbar .logo{width:34px;height:34px;flex:none;margin-right:-2px}
@@ -49,6 +50,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
 #home .scroll{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 .section{font-size:16px;font-weight:600;padding:14px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+
+/* in the APK, Android pads the page below the status bar already, so pages add no second gap */
+html.app .appbar{padding-top:0}
+html.app .menu{top:8px}
 
 /* ---------- avatar ---------- */
 .av{border-radius:50%;background:var(--avatar) center/cover no-repeat;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--avatar-ink)}
@@ -267,7 +272,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .fab{bottom:20px;border-radius:18px;width:60px;height:60px}
 
-.searchpill{margin:6px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));height:48px;border-radius:24px;background:var(--soft);display:flex;align-items:center;gap:14px;padding:0 18px;color:var(--muted);font-size:16px}
+.searchpill{flex:none;margin:2px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));height:48px;border-radius:24px;background:var(--soft);display:flex;align-items:center;gap:14px;padding:0 18px;color:var(--muted);font-size:16px}
 .chipsrow{display:flex;gap:8px;overflow-x:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));scrollbar-width:none}
 .chipsrow::-webkit-scrollbar{display:none}
 .fchip{flex:none;border:1px solid var(--chipline);border-radius:20px;padding:8px 16px;font-size:15px;color:var(--muted);transition:background .2s,color .2s,border-color .2s,transform .15s}
@@ -390,8 +395,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
     <div class="track" id="track">
     <!-- CHATS: for show, and you decide what is in the list -->
     <div class="pane on" id="pane-chats">
+      <div class="searchpill rp"><svg class="ic"><use href="#i-search"/></svg><span>Search</span></div>
       <div class="scroll">
-        <div class="searchpill rp"><svg class="ic"><use href="#i-search"/></svg><span>Search</span></div>
         <div class="chipsrow" id="chipsRow">
           <button class="fchip on" data-f="all">All</button>
           <button class="fchip" data-f="unread">Unread <b id="cntUnread"></b></button>
