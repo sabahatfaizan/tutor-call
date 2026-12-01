@@ -46,7 +46,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label:focus-visibl
 .appbar h2{font-size:20px;font-weight:500;margin:0;flex:1}
 .appbar.sub{padding-left:max(4px,env(safe-area-inset-left,0px))}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--fg)}
-.iconbtn:active{background:var(--press)}
+.iconbtn.pressed{background:var(--press)}
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
 #home .scroll{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 .section{font-size:16px;font-weight:600;padding:14px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
@@ -62,7 +62,7 @@ html.app .menu{top:8px}
 /* ---------- contact rows ---------- */
 .row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
   padding:12px max(12px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
-.row:active{background:var(--press)}
+.row.pressed{background:var(--press)}
 .row .av{width:50px;height:50px}
 .row .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .row .nm{font-size:16.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -70,7 +70,7 @@ html.app .menu{top:8px}
 .row .sub svg{width:16px;height:16px;flex:none}
 .row .sub .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .end{color:var(--green);width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
-.row .end:active{background:var(--press)}
+.row .end.pressed{background:var(--press)}
 .arrow-out,.arrow-in{fill:var(--green)} .arrow-missed{fill:var(--red)}
 .empty{padding:48px 32px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5;display:flex;flex-direction:column;align-items:center;gap:16px}
 .empty .av{width:96px;height:96px}
@@ -82,7 +82,7 @@ html.app .menu{top:8px}
 .menu{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;
   background:var(--sheet);border-radius:12px;box-shadow:0 6px 24px #0004;min-width:200px;padding:6px 0}
 .menu button{display:block;width:100%;text-align:left;padding:13px 20px;font-size:16px}
-.menu button:active{background:var(--press)}
+.menu button.pressed{background:var(--press)}
 .scrim{position:absolute;inset:0;z-index:19}
 
 /* ---------- contact sheet ---------- */
@@ -98,12 +98,12 @@ html.app .menu{top:8px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .act{border:1px solid var(--line);border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:var(--fg)}
 .act svg{fill:var(--green);width:26px;height:26px}
-.act:active{background:var(--press)}
+.act.pressed{background:var(--press)}
 .later{width:100%;margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .later .lbl{font-size:13px;color:var(--muted)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{padding:8px 14px;border-radius:18px;background:var(--soft);font-size:14px}
-.chip:active{background:var(--line)}
+.chip.pressed{background:var(--line)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);background:#323739;color:#fff;
   padding:10px 16px;border-radius:20px;font-size:14px;z-index:40;max-width:calc(100% - 32px);text-align:center}
 
@@ -158,7 +158,7 @@ html.app .menu{top:8px}
 .dots i.f{background:var(--fg);border-color:var(--fg)}
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
 .pad button{width:72px;height:72px;border-radius:50%;background:var(--soft);font-size:26px}
-.pad button:active{background:var(--line)}
+.pad button.pressed{background:var(--line)}
 #pinErr{color:var(--red);font-size:14px;min-height:18px}
 
 /* ---------- ringing ---------- */
@@ -234,7 +234,7 @@ html.app .menu{top:8px}
 .tabs{position:relative;flex:1;overflow:hidden}
 /* the four tabs sit side by side on a native sideways scroller that snaps one tab at a time (same idea as Cznnect):
    the browser follows the finger, flings and snaps, and keeps up/down scrolling and the chip rows working */
-.track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:none}
 .track::-webkit-scrollbar{display:none}
 .pane{position:relative;flex:0 0 100%;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
 .tabs .scroll{padding-bottom:96px}
@@ -250,7 +250,7 @@ html.app .menu{top:8px}
 .nb .pillw{position:relative;width:64px;height:32px;display:grid;place-items:center;border-radius:16px}
 .nb .pillw::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--navpill);transform:scaleX(.3);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .nb[aria-selected=true] .pillw::before{transform:none;opacity:1}
-.nb:active:not([aria-selected=true]) .pillw::before{transform:scaleX(.75);opacity:.45;transition-duration:.12s}
+.nb.pressed:not([aria-selected=true]) .pillw::before{transform:scaleX(.75);opacity:.45;transition-duration:.12s}
 .nb .pr{position:absolute;inset:0;border-radius:16px;overflow:hidden;pointer-events:none}
 .nb .pillw .ic{grid-area:1/1;position:relative;transition:opacity .2s,transform .28s cubic-bezier(.3,1.4,.5,1)}
 .nb .if{opacity:0;transform:scale(.7)}
@@ -277,7 +277,7 @@ html.app .menu{top:8px}
 .chipsrow::-webkit-scrollbar{display:none}
 .fchip{flex:none;border:1px solid var(--chipline);border-radius:20px;padding:8px 16px;font-size:15px;color:var(--muted);transition:background .2s,color .2s,border-color .2s,transform .15s}
 .fchip b{font-weight:400;margin-left:4px}
-.fchip:active{transform:scale(.95)}
+.fchip.pressed{transform:scale(.95)}
 .fchip.on{background:var(--chipon);border-color:transparent;color:var(--chiponinkc)}
 .archrow{display:flex;align-items:center;gap:18px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(24px,env(safe-area-inset-left,0px));color:var(--muted);font-size:17px;font-weight:600}
 .archrow svg{width:26px;height:26px}
@@ -296,7 +296,7 @@ html.app .menu{top:8px}
 .quick::-webkit-scrollbar{display:none}
 .qb{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);padding:6px 0;border-radius:16px}
 .qb .c{width:62px;height:62px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--fg);overflow:hidden;transition:transform .15s}
-.qb:active .c{transform:scale(.92)}
+.qb.pressed .c{transform:scale(.92)}
 .qb .c.av{background:var(--avatar) center/cover no-repeat;color:var(--avatar-ink)}
 .qb .c svg{width:26px;height:26px}
 .qb .c.av svg{width:100%;height:100%}
@@ -317,7 +317,7 @@ html.app .menu{top:8px}
 @media (prefers-reduced-motion:reduce){.pane.enter-r,.pane.enter-l,.fin{animation:none!important}.track{transition-duration:.01s!important}.tabs.boot .pane.on .stag>*,.rip,.fab.pop,.upd{animation:none!important;transition:none!important}}
 .mv{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
 .mv svg{width:22px;height:22px}.mv.up svg{transform:rotate(90deg)}.mv.dn svg{transform:rotate(-90deg)}
-.mv:disabled{opacity:.25}.mv:active{background:var(--press)}
+.mv:disabled{opacity:.25}.mv.pressed{background:var(--press)}
 .row .pinic{width:16px;height:16px;fill:var(--muted)}
 .row .mini{display:flex;align-items:center;gap:6px}
 .setrow.flat{padding-left:0;padding-right:0}
@@ -994,15 +994,86 @@ document.querySelectorAll('.nb').forEach(b => b.onclick = () => setTab(b.dataset
 
 
 
-/* touch ripple on anything that is meant to feel pressable */
-document.addEventListener('pointerdown', e => {
-  let t = e.target.closest && e.target.closest('.rp, .nb'); if (!t) return;
+/* Taps vs swipes. A press only lights up (and ripples) once the finger has stayed put for a moment; as soon as it
+   moves more than a few pixels, or the list/pages start scrolling, the press is dropped and the tap is cancelled,
+   so swiping or scrolling never selects a chat. */
+const PRESSABLE = 'button, .row, .rp, .qb, .nb, label';
+let press = null;
+function ripple(t, x, y){
   if (t.classList.contains('nb')) t = t.querySelector('.pr') || t;
+  else if (!t.classList.contains('rp')) t = t.querySelector(':scope > .rp');
+  if (!t) return null;
   const r = t.getBoundingClientRect(), dd = Math.max(r.width, r.height) * 2;
   const sp = mk('span', 'rip'); sp.style.width = sp.style.height = dd + 'px';
-  sp.style.left = (e.clientX - r.left - dd / 2) + 'px'; sp.style.top = (e.clientY - r.top - dd / 2) + 'px';
+  sp.style.left = (x - r.left - dd / 2) + 'px'; sp.style.top = (y - r.top - dd / 2) + 'px';
   t.append(sp); setTimeout(() => sp.remove(), 650);
-}, {passive: true});
+  return sp;
+}
+function lightUp(p){
+  if (!p || p.lit) return; p.lit = true;
+  p.el.classList.add('pressed'); p.rip = ripple(p.el, p.x, p.y);
+}
+function dropPress(cancelTap){
+  if (!press) return;
+  clearTimeout(press.timer); press.el.classList.remove('pressed');
+  if (press.rip) press.rip.remove();
+  if (cancelTap) press.moved = true;
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest(PRESSABLE);
+  if (press) dropPress(false);
+  if (!el) { press = null; return; }
+  press = {el, x: e.clientX, y: e.clientY, moved: false, lit: false, id: e.pointerId};
+  const p = press;
+  p.timer = setTimeout(() => { if (press === p && !p.moved) lightUp(p); }, e.pointerType === 'mouse' ? 0 : 90);
+}, {passive: true, capture: true});
+document.addEventListener('pointermove', e => {
+  if (!press || press.moved || e.pointerId !== press.id) return;
+  if (Math.abs(e.clientX - press.x) > 10 || Math.abs(e.clientY - press.y) > 10) dropPress(true);
+}, {passive: true, capture: true});
+document.addEventListener('pointercancel', () => dropPress(true), {capture: true});   // the browser took over to scroll
+document.addEventListener('scroll', () => dropPress(true), {capture: true, passive: true});   // any list or page scroll cancels the press
+document.addEventListener('pointerup', () => {
+  const p = press; if (!p) return;
+  if (!p.moved){ clearTimeout(p.timer); lightUp(p); setTimeout(() => p.el.classList.remove('pressed'), 140); }
+}, {passive: true, capture: true});
+document.addEventListener('click', e => {
+  if (press && press.moved){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+/* Rubber-band bounce when pulling past the first or last tab. */
+(() => {
+  let sx = 0, sy = 0, dir = 0, pulling = false, edge = 0;
+  const W = () => paneW();
+  track.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dir = 0; pulling = false;
+    const max = track.scrollWidth - track.clientWidth;
+    edge = track.scrollLeft <= 1 ? -1 : (track.scrollLeft >= max - 1 ? 1 : 0);   // -1 first tab, 1 last tab
+    track.style.transition = '';
+  }, {passive: true});
+  track.addEventListener('touchmove', e => {
+    if (!edge || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if (!dir){ if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; dir = Math.abs(dx) > Math.abs(dy) ? 1 : 2; }
+    if (dir !== 1) return;
+    const outward = (edge === -1 && dx > 0) || (edge === 1 && dx < 0);
+    if (!outward){ if (pulling) track.style.transform = ''; return; }
+    pulling = true;
+    const w = W(), d = Math.abs(dx), lim = w * 0.28;
+    const off = lim * (1 - 1 / (d / lim * 0.55 + 1));   // gets stiffer the further you pull
+    track.style.transform = 'translateX(' + (dx > 0 ? off : -off) + 'px)';
+    if (press) dropPress(true);
+  }, {passive: true});
+  const release = () => {
+    if (!pulling) return; pulling = false;
+    track.style.transition = 'transform .55s cubic-bezier(.18,1.35,.4,1)';
+    track.style.transform = '';
+    setTimeout(() => { track.style.transition = ''; }, 600);
+  };
+  track.addEventListener('touchend', release, {passive: true});
+  track.addEventListener('touchcancel', release, {passive: true});
+})();
 
 /* ----- Calls tab: the working part ----- */
 function renderHome(){
