@@ -61,6 +61,8 @@ html.app .menu{top:8px}
 #splash .sfrom{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);display:flex;flex-direction:column;align-items:center;gap:1px}
 #splash .sfrom span{font-size:13px;color:var(--muted)}
 #splash .sfrom b{font-size:16px;font-weight:600;letter-spacing:.03em;color:var(--fg)}
+#splash .sfrom b{display:inline-flex;align-items:baseline}
+#splash .zmark{width:.9em;height:.9em;flex:none;margin:0 .04em;position:relative;top:.1em}
 #splash.out{opacity:0;pointer-events:none}
 #home.waking{opacity:.55}
 #home{transition:opacity .35s ease}
@@ -371,7 +373,13 @@ html.app .menu{top:8px}
       <path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6ZM19 16A3 3 0 0 0 16 19V45A3 3 0 0 0 19 48H45A3 3 0 0 0 48 45V19A3 3 0 0 0 45 16Z" fill="currentColor" fill-rule="evenodd"/>
       <g clip-path="url(#splClip)"><path d="M0 64L64 0" stroke="currentColor" stroke-width="10"/></g>
     </g></g></svg>
-  <div class="sfrom"><span>from</span><b>Cznnect</b></div>
+  <div class="sfrom" role="img" aria-label="from Cznnect"><span>from</span><b aria-hidden="true">C<svg class="zmark" viewBox="0 0 64 64" aria-hidden="true"><defs>
+      <linearGradient id="zg" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="58"><stop offset="0" stop-color="#5b97ff"/><stop offset=".55" stop-color="#3f7ff5"/><stop offset="1" stop-color="#4a78f0"/></linearGradient>
+      <radialGradient id="zh" gradientUnits="userSpaceOnUse" cx="54" cy="10" r="26"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <clipPath id="zc"><path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6Z"/></clipPath></defs>
+      <path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6ZM19 16A3 3 0 0 0 16 19V45A3 3 0 0 0 19 48H45A3 3 0 0 0 48 45V19A3 3 0 0 0 45 16Z" fill="url(#zg)" fill-rule="evenodd"/>
+      <path d="M12 6H52A6 6 0 0 1 58 12V52A6 6 0 0 1 52 58H12A6 6 0 0 1 6 52V12A6 6 0 0 1 12 6ZM19 16A3 3 0 0 0 16 19V45A3 3 0 0 0 19 48H45A3 3 0 0 0 48 45V19A3 3 0 0 0 45 16Z" fill="url(#zh)" fill-rule="evenodd"/>
+      <g clip-path="url(#zc)"><path d="M0 64L64 0" stroke="url(#zg)" stroke-width="10"/><path d="M0 64L64 0" stroke="url(#zh)" stroke-width="10"/></g></svg>nnect</b></div>
 </div>
 
 <!-- SVG icons -->
