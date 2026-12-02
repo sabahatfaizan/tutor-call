@@ -1,5 +1,6 @@
 package com.sabahatfaizan.tutorcall;
 
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -9,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
@@ -28,6 +30,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -250,6 +253,9 @@ public class MainActivity extends BridgeActivity {
         }).start();
     }
 
+    private OutputStream saveOut = null;
+    private String saveWhere = "";
+
     private class Updater {
         @SuppressWarnings("deprecation")
         @JavascriptInterface
@@ -352,6 +358,49 @@ public class MainActivity extends BridgeActivity {
             runOnUiThread(new Runnable() {
                 @Override public void run() { moveTaskToBack(true); }
             });
+        }
+
+        // ---- saving a backup file (the page sends it in chunks) ----
+        @JavascriptInterface
+        public boolean saveOpen(String name) {
+            try {
+                saveClose();
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (u == null) return false;
+                    saveOut = getContentResolver().openOutputStream(u);
+                    saveWhere = "Downloads";
+                } else {
+                    File d = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (d == null) return false;
+                    d.mkdirs();
+                    File f = new File(d, name);
+                    saveOut = new FileOutputStream(f);
+                    saveWhere = f.getAbsolutePath();
+                }
+                return saveOut != null;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean saveChunk(String base64) {
+            try {
+                if (saveOut == null) return false;
+                saveOut.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public String saveClose() {
+            String where = saveWhere;
+            try { if (saveOut != null) { saveOut.flush(); saveOut.close(); } } catch (Exception ignored) { }
+            saveOut = null;
+            return where;
         }
     }
 

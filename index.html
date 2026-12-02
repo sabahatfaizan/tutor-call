@@ -212,7 +212,15 @@ html.app .menu{top:8px}
 
 /* ---------- in call ---------- */
 #call{background:#000;color:#e9edef}
-.remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .12s linear;background:#000}
+.remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .12s linear,filter .3s;background:#000}
+.remote.glitch{filter:blur(3px) saturate(.75) brightness(.9)}
+#qBanner{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);transform:translate(-50%,-8px);background:#000b;color:#fff;padding:8px 16px;border-radius:18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#qBanner.on{opacity:1;transform:translate(-50%,0)}
+#qBanner i{display:none;width:13px;height:13px;border:2px solid #fff5;border-top-color:#fff;border-radius:50%;animation:qspin .8s linear infinite}
+#qBanner.spin i{display:block}
+@keyframes qspin{to{transform:rotate(360deg)}}
+.tagchip{margin-top:6px;border:0;border-radius:12px;padding:4px 10px;font-size:12px;background:var(--line);color:var(--muted)}
+.tagchip.calm{background:#d9f4e6;color:#0b6b3a}.tagchip.firm{background:#ffe3d6;color:#a2410f}
 .remote.on{opacity:1}
 #connecting{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#111b21;transition:opacity .35s}
 #connecting .av{width:96px;height:96px;--avatar:#6a7175;--avatar-ink:#cfd4d6}
@@ -569,6 +577,7 @@ html.app .menu{top:8px}
         <input id="ecPhotoIn" type="file" accept="image/*" hidden>
       </div>
       <label class="field"><span>Name</span><input id="ecName" type="text" autocomplete="off" placeholder="Contact name"></label>
+      <label class="field"><span>Start calls with</span><select id="ecStart"><option value="">Any clip</option><option value="calm">A calm clip</option><option value="firm">A firm clip</option></select></label>
       <div class="group">
         <h3><span>Video clips</span><span id="ecCount"></span></h3>
         <div id="ecClips" class="group"></div>
@@ -663,6 +672,24 @@ html.app .menu{top:8px}
         <option value="end">End the call</option>
       </select>
     </div>
+    <div class="setrow">
+      <div><div class="t">Connection glitches</div><div class="d">Now and then the call briefly shows "Poor connection", like a real call.</div></div>
+      <button class="switch" id="swGlitch" role="switch" aria-checked="true" aria-label="Connection glitches"></button>
+    </div>
+    <div class="sep"></div>
+    <div class="setrow">
+      <div style="flex:1;min-width:0"><div class="t">Back up</div><div class="d" id="bkDesc">Saves all contacts, clips, chats and settings to one file in Downloads.</div></div>
+      <button class="link" id="bkBtn">Back up</button>
+    </div>
+    <div class="setrow">
+      <div style="flex:1;min-width:0"><div class="t">Restore</div><div class="d" id="rsDesc">Adds everything from a backup file (same items are replaced).</div></div>
+      <label class="link" for="rsIn" tabindex="0" id="rsLbl">Restore</label>
+      <input type="file" id="rsIn" accept="*/*" hidden>
+    </div>
+    <div class="setrow">
+      <div><div class="t">Call history</div><div class="d" id="hisDesc"></div></div>
+      <button class="link danger" id="hisClear">Clear</button>
+    </div>
     <div class="sep"></div>
     <div class="setrow" id="verRow" hidden>
       <div style="flex:1;min-width:0"><div class="t">App version</div><div class="d" id="verDesc"></div><div class="bar" id="verBar" style="margin-top:8px" hidden><i id="verFill"></i></div></div>
@@ -724,6 +751,7 @@ html.app .menu{top:8px}
   <video class="remote" id="vA" playsinline webkit-playsinline preload="auto"></video>
   <video class="remote" id="vB" playsinline webkit-playsinline preload="auto"></video>
   <div id="connecting"><div class="av" id="connAv"></div><div class="t">Connecting…</div></div>
+  <div id="qBanner" role="status"><i></i><span id="qTxt">Poor connection</span></div>
   <div class="topbar">
     <div class="nm" id="callName"></div>
     <div class="subl">
@@ -766,8 +794,12 @@ const ARROW = {out:'<svg class="arrow-out"><use href="#i-out"/></svg>', in:'<svg
 /* ---------- settings (small, kept in localStorage) ---------- */
 let raw = {}; try { raw = JSON.parse(localStorage.getItem('tc-settings') || '{}'); } catch(e){}
 const legacyName = raw.name || '';
-const S = {after: raw.after || 'next', ring: raw.ring || 'on', pin: raw.pin || ''};
+const S = {after: raw.after || 'next', ring: raw.ring || 'on', glitch: raw.glitch !== false, pin: raw.pin || ''};
 function saveS(){ try { localStorage.setItem('tc-settings', JSON.stringify(S)); } catch(e){} }
+/* call history (small, kept in localStorage): {id, cid, type: out|in|missed, t, dur} newest first */
+let H = []; try { H = JSON.parse(localStorage.getItem('tc-history') || '[]'); if (!Array.isArray(H)) H = []; } catch(e){ H = []; }
+function saveH(){ if (H.length > 200) H.length = 200; try { localStorage.setItem('tc-history', JSON.stringify(H)); } catch(e){} }
+let curLog = null;
 
 /* ---------- storage (contacts, clips and photos live in IndexedDB) ---------- */
 let db = null;
@@ -795,7 +827,7 @@ let contacts = [];   // {id,name,photo(Blob|null),photoUrl,added,last:{type,t}|n
 let allClips = [];   // {id,contactId,name,blob,url,dur}
 const clipsFor = c => allClips.filter(x => x.contactId === c.id);
 const nameOf = c => (c && c.name.trim()) || 'Contact';
-const saveContact = c => safe(() => idb('contacts', 'readwrite', s => s.put({id:c.id, name:c.name, photo:c.photo || null, added:c.added, last:c.last || null})));
+const saveContact = c => safe(() => idb('contacts', 'readwrite', s => s.put({id:c.id, name:c.name, photo:c.photo || null, added:c.added, last:c.last || null, start:c.start || ''})));
 async function ensureSaved(c){ if (!contacts.includes(c)) contacts.push(c); await saveContact(c); }
 
 /* ---------- helpers ---------- */
@@ -1182,14 +1214,19 @@ function renderHome(){
     const b = mk('button', 'qb'); const av = mk('span', 'c av'); paintAv(av, c);
     b.append(av, mk('span', 'l', nameOf(c))); b.onclick = () => openSheet(c); q.append(b);
   });
-  recent.forEach((c, i) => {
+  const byId = {}; contacts.forEach(c => byId[c.id] = c);
+  const items = H.filter(e => byId[e.cid]).slice(0, 80).map(e => ({c: byId[e.cid], type: e.type, t: e.t, dur: e.dur}));
+  const seen = new Set(H.map(e => e.cid));
+  recent.filter(c => !seen.has(c.id)).forEach(c => items.push({c, type: c.last && c.last.type, t: c.last && c.last.t, dur: 0}));
+  items.forEach((it, i) => {
+    const c = it.c;
     const row = mk('div', 'row rp'); row.setAttribute('role', 'button'); row.tabIndex = 0; row.style.setProperty('--i', Math.min(i, 10));
     const av = mk('div', 'av'); paintAv(av, c);
     const txt = mk('div', 'txt');
     const sub = mk('div', 'sub');
-    if (c.last){ sub.innerHTML = ARROW[c.last.type] || ''; sub.append(document.createTextNode(when(c.last.t))); }
+    if (it.t){ sub.innerHTML = ARROW[it.type] || ''; sub.append(document.createTextNode(when(it.t) + (it.dur ? ' · ' + fmt(it.dur) : ''))); }
     else { const n = clipsFor(c).length; sub.textContent = n ? plural(n, 'video clip') : 'No clips yet'; }
-    txt.append(mk('div', 'nm' + (c.last && c.last.type === 'missed' ? ' miss' : ''), nameOf(c)), sub);
+    txt.append(mk('div', 'nm' + (it.type === 'missed' ? ' miss' : ''), nameOf(c)), sub);
     const end = mk('button', 'end rp'); end.setAttribute('aria-label', 'Video call ' + nameOf(c));
     end.innerHTML = '<svg class="ic"><use href="#i-video"/></svg>';
     end.onclick = e => { e.stopPropagation(); callNow(c); };
@@ -1371,6 +1408,7 @@ function renderEdit(){
   paintAv($('#ecAv'), c);
   $('#ecPhotoDel').hidden = !c.photoUrl;
   $('#ecDelete').hidden = !contacts.includes(c);
+  $('#ecStart').value = c.start || '';
   const list = $('#ecClips'); list.textContent = '';
   const cl = clipsFor(c);
   $('#ecCount').textContent = cl.length ? String(cl.length) : '';
@@ -1386,6 +1424,13 @@ function renderEdit(){
     };
     const info = mk('div'); info.style.minWidth = '0';
     info.append(mk('div', 'cn', k.name), cd);
+    const tg = mk('button', 'tagchip ' + (k.tag || ''), k.tag === 'calm' ? 'Calm' : k.tag === 'firm' ? 'Firm' : 'No tag');
+    tg.onclick = () => {
+      k.tag = k.tag === 'calm' ? 'firm' : k.tag === 'firm' ? '' : 'calm';
+      tg.className = 'tagchip ' + k.tag; tg.textContent = k.tag === 'calm' ? 'Calm' : k.tag === 'firm' ? 'Firm' : 'No tag';
+      safe(() => idb('clips', 'readwrite', s => { const g = s.get(k.id); g.onsuccess = () => { if (g.result){ g.result.tag = k.tag; s.put(g.result); } }; return g; }));
+    };
+    info.append(tg);
     const del = mk('button', 'del', 'Delete');
     let armed = false, t;
     del.onclick = async () => {
@@ -1402,6 +1447,7 @@ $('#ecName').oninput = e => {
   clearTimeout(nameT);
   nameT = setTimeout(() => { if (contacts.includes(c) || c.name.trim()) ensureSaved(c); }, 250);
 };
+$('#ecStart').onchange = e => { const c = ec.c; c.start = e.target.value; if (contacts.includes(c)) saveContact(c); };
 $('#ecPhotoIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const c = ec.c, blob = await downscale(f);
@@ -1420,8 +1466,8 @@ $('#ecClipIn').onchange = async e => {
   let i = 0, failed = 0;
   for (const f of files){
     i++; msg.textContent = `Saving clip ${i} of ${files.length}…`;
-    const k = {id: uid(), contactId: c.id, name: f.name, blob: f};
-    try { if (db) await idb('clips', 'readwrite', s => s.put({id:k.id, contactId:c.id, name:k.name, blob:f, added:Date.now()})); }
+    const k = {id: uid(), contactId: c.id, name: f.name, blob: f, tag: ''};
+    try { if (db) await idb('clips', 'readwrite', s => s.put({id:k.id, contactId:c.id, name:k.name, blob:f, tag:'', added:Date.now()})); }
     catch(err){ failed++; }
     k.url = URL.createObjectURL(f); allClips.push(k);
   }
@@ -1454,6 +1500,8 @@ function openSettings(){ renderSettings(); show('settings'); }
 function renderSettings(){
   $('#swRing').setAttribute('aria-checked', String(S.ring === 'on'));
   $('#afterSel').value = S.after;
+  $('#swGlitch').setAttribute('aria-checked', String(S.glitch));
+  $('#hisDesc').textContent = H.length ? plural(H.length, 'call') + ' logged on the Calls tab.' : 'No calls logged yet.';
   $('#pinSet').textContent = S.pin ? 'Change PIN' : 'Set PIN';
   $('#pinOff').hidden = !S.pin;
   renderVersion();
@@ -1461,6 +1509,103 @@ function renderSettings(){
 }
 $('#swRing').onclick = () => { S.ring = S.ring === 'on' ? 'off' : 'on'; saveS(); renderSettings(); };
 $('#afterSel').onchange = e => { S.after = e.target.value; saveS(); };
+$('#swGlitch').onclick = () => { S.glitch = !S.glitch; saveS(); renderSettings(); };
+let hisArm = false, hisT;
+$('#hisClear').onclick = () => {
+  const b = $('#hisClear');
+  if (!hisArm){ hisArm = true; b.textContent = 'Tap again'; hisT = setTimeout(() => { hisArm = false; b.textContent = 'Clear'; }, 2500); return; }
+  clearTimeout(hisT); hisArm = false; b.textContent = 'Clear';
+  H = []; saveH(); contacts.forEach(c => { if (c.last){ c.last = null; saveContact(c); } });
+  renderSettings(); renderHome(); toast('Call history cleared');
+};
+
+/* ---------- backup and restore: one file holding contacts, clips, chats, tones, settings and history ---------- */
+const kvAll = () => new Promise((res, rej) => {
+  const out = [], t = db.transaction('kv', 'readonly');
+  t.objectStore('kv').openCursor().onsuccess = e => { const cur = e.target.result; if (cur){ out.push([cur.key, cur.value]); cur.continue(); } };
+  t.oncomplete = () => res(out); t.onerror = () => rej(t.error);
+});
+async function buildBackup(){
+  const parts = []; let off = 0;
+  const enc = v => {
+    if (v instanceof Blob){ const o = {$b: {off, len: v.size, type: v.type}}; parts.push(v); off += v.size; return o; }
+    if (Array.isArray(v)) return v.map(enc);
+    if (v && typeof v === 'object'){ const o = {}; for (const k in v) o[k] = enc(v[k]); return o; }
+    return v;
+  };
+  const head = {v: 1, made: Date.now(),
+    contacts: enc(await idb('contacts', 'readonly', s => s.getAll())),
+    clips: enc(await idb('clips', 'readonly', s => s.getAll())),
+    kv: enc(await kvAll()),
+    settings: {after: S.after, ring: S.ring, glitch: S.glitch}, history: H};
+  const hb = new TextEncoder().encode(JSON.stringify(head));
+  const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, hb.length);
+  return new Blob([new TextEncoder().encode('TCBK1'), len, hb, ...parts], {type: 'application/octet-stream'});
+}
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+let bkBusy = false;
+$('#bkBtn').onclick = async () => {
+  if (bkBusy) return;
+  if (!db){ toast("Storage isn't available on this phone right now"); return; }
+  bkBusy = true; const d = $('#bkDesc'), orig = d.textContent;
+  try {
+    d.textContent = 'Preparing…';
+    const blob = await buildBackup(), d8 = new Date(), name = 'WhatsUp-backup-' + d8.getFullYear() + '-' + String(d8.getMonth() + 1).padStart(2, '0') + '-' + String(d8.getDate()).padStart(2, '0') + '.tcbk';
+    const mb = (blob.size / 1048576).toFixed(1);
+    if (window.TCNative && TCNative.saveOpen){
+      if (!TCNative.saveOpen(name)) throw new Error('open');
+      const CH = 1048576;
+      for (let i = 0; i < blob.size; i += CH){
+        if (!TCNative.saveChunk(await b64(blob.slice(i, i + CH)))) throw new Error('write');
+        d.textContent = 'Saving… ' + Math.min(100, Math.round((i + CH) / blob.size * 100)) + '%';
+      }
+      const where = TCNative.saveClose();
+      d.textContent = 'Saved ' + name + ' (' + mb + ' MB) in ' + (where || 'Downloads') + '.';
+    } else {
+      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      d.textContent = 'Saved ' + name + ' (' + mb + ' MB).';
+    }
+  } catch(e){
+    try { window.TCNative && TCNative.saveClose && TCNative.saveClose(); } catch(_){}
+    d.textContent = "Couldn't save the backup. Check that the phone has enough free space."; setTimeout(() => { if (!bkBusy) d.textContent = orig; }, 6000);
+  }
+  bkBusy = false;
+};
+$('#rsIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || bkBusy) return;
+  const d = $('#rsDesc'), orig = d.textContent; bkBusy = true;
+  try {
+    if (!db) throw new Error('db');
+    const top = new Uint8Array(await f.slice(0, 9).arrayBuffer());
+    if (new TextDecoder().decode(top.slice(0, 5)) !== 'TCBK1') throw new Error('format');
+    const hl = new DataView(top.buffer).getUint32(5), base = 9 + hl;
+    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(await f.slice(9, base).arrayBuffer())));
+    const dec = v => {
+      if (Array.isArray(v)) return v.map(dec);
+      if (v && typeof v === 'object'){
+        if (v.$b) return f.slice(base + v.$b.off, base + v.$b.off + v.$b.len, v.$b.type);
+        const o = {}; for (const k in v) o[k] = dec(v[k]); return o;
+      }
+      return v;
+    };
+    const total = head.contacts.length + head.clips.length + head.kv.length; let n = 0;
+    const tick = () => { d.textContent = 'Restoring… ' + Math.round(++n / Math.max(1, total) * 100) + '%'; };
+    for (const r of dec(head.contacts)){ await idb('contacts', 'readwrite', s => s.put(r)); tick(); }
+    for (const r of dec(head.clips)){ await idb('clips', 'readwrite', s => s.put(r)); tick(); }
+    for (const [k, v] of dec(head.kv)){ await idb('kv', 'readwrite', s => s.put(v, k)); tick(); }
+    if (head.settings){ ['after', 'ring'].forEach(k => { if (head.settings[k]) S[k] = head.settings[k]; }); if (typeof head.settings.glitch === 'boolean') S.glitch = head.settings.glitch; saveS(); }
+    if (Array.isArray(head.history)){
+      const m = new Map(); [...H, ...head.history].forEach(x => x && x.id && m.set(x.id, x));
+      H = [...m.values()].sort((a, b) => b.t - a.t); saveH();
+    }
+    d.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 700);
+  } catch(err){
+    d.textContent = err && err.message === 'format' ? "That isn't a backup file from this app." : "Couldn't restore that file."; setTimeout(() => { d.textContent = orig; }, 6000);
+    bkBusy = false; return;
+  }
+  bkBusy = false;
+};
 $('#pinSet').onclick = () => openPin('new');
 $('#pinOff').onclick = () => { S.pin = ''; saveS(); renderSettings(); toast('PIN removed'); };
 
@@ -1587,6 +1732,8 @@ function nextIndex(){
 function loadInto(el){ el.src = playlist[nextIndex()].url; el.load(); }
 function prepareClips(){
   bag = []; last = -1; cur = 0;
+  const want = cc && cc.start ? playlist.map((k, i) => k.tag === cc.start ? i : -1).filter(i => i >= 0) : [];
+  if (want.length){ const f = want[Math.floor(Math.random() * want.length)]; bag = shuffle(playlist.map((_, i) => i).filter(i => i !== f)); bag.push(f); }
   loadInto(vids[0]); loadInto(vids[1]);
   vids.forEach(v => { v.muted = false; v.classList.remove('on'); });
 }
@@ -1614,12 +1761,29 @@ vids.forEach(v => v.addEventListener('ended', () => {
 /* ---------- call flow ---------- */
 let cc = null, callKind = 'out', pendingT = null, connectT = null, timerT = null, startedAt = 0, missedT = null, endedT = null, clockT = null, starting = false;
 function setLast(c, type){ c.last = {type, t: Date.now()}; saveContact(c); }
+function logCall(c, type){ curLog = {id: uid(), cid: c.id, type, t: Date.now(), dur: 0}; H.unshift(curLog); saveH(); setLast(c, type); }
+/* occasional "Poor connection" / "Reconnecting…" moments during a call */
+let glT = null, glEnd = null;
+function stopGlitch(){ clearTimeout(glT); clearTimeout(glEnd); const b = $('#qBanner'); b.classList.remove('on', 'spin'); vids.forEach(v => v.classList.remove('glitch')); }
+function scheduleGlitch(){ clearTimeout(glT); if (!S.glitch) return; glT = setTimeout(doGlitch, 25000 + Math.random() * 45000); }
+function doGlitch(){
+  if (!inCall || !S.glitch) return;
+  const el = vids[cur], hard = Math.random() < 0.3, ms = hard ? 2500 + Math.random() * 2000 : 500 + Math.random() * 900, b = $('#qBanner');
+  $('#qTxt').textContent = hard ? 'Reconnecting…' : 'Poor connection'; b.classList.toggle('spin', hard); b.classList.add('on');
+  el.pause(); el.classList.add('glitch');
+  glEnd = setTimeout(() => {
+    b.classList.remove('on'); el.classList.remove('glitch');
+    if (inCall && el === vids[cur]) el.play().catch(() => {});
+    setTimeout(() => b.classList.remove('spin'), 300);
+    scheduleGlitch();
+  }, ms);
+}
 function paintCall(){
   ['#ringAv', '#connAv', '#endAv'].forEach(s => paintAv($(s), cc));
   $('#ringBg').style.backgroundImage = cc.photoUrl ? `url("${cc.photoUrl}")` : '';
   ['#ringName', '#callName', '#endName'].forEach(s => $(s).textContent = nameOf(cc));
 }
-function clearTimers(){ [pendingT, connectT, missedT, endedT].forEach(clearTimeout); clearInterval(timerT); clearInterval(clockT); }
+function clearTimers(){ stopGlitch(); [pendingT, connectT, missedT, endedT].forEach(clearTimeout); clearInterval(timerT); clearInterval(clockT); }
 
 function callNow(c){ if (tab !== 'calls') setTab('calls', true); startCall(c, 'out', 0); }
 function getCallFrom(c, secs){ if (tab !== 'calls') setTab('calls', true); startCall(c, 'in', secs); }
@@ -1629,7 +1793,7 @@ async function startCall(c, kind, delay){
   const list = clipsFor(c);
   if (!list.length){ toast('Add video clips for ' + nameOf(c) + ' first'); gate(() => openEdit(c, false)); return; }
   starting = true;
-  cc = c; callKind = kind; playlist = list;
+  cc = c; callKind = kind; playlist = list; curLog = null;
   clearTimers();
   audio(); stopPreview(); primeTone(kind === 'in' ? 'in' : 'out'); goFull(); keepAwake(); prepareClips(); unlockVideos();
   paintCall();
@@ -1655,15 +1819,15 @@ function beginRinging(){
   startRing(incoming ? 'in' : 'out');
   clearTimeout(missedT); clearTimeout(connectT);
   if (incoming){
-    missedT = setTimeout(() => { setLast(cc, 'missed'); goHome(); }, 60000);
+    missedT = setTimeout(() => { logCall(cc, 'missed'); goHome(); }, 60000);
   } else {
-    setLast(cc, 'out');
+    logCall(cc, 'out');
     setTimeout(() => { if (curScreen === 'ringing') $('#ringWhat').textContent = 'Ringing…'; }, 1500);
     connectT = setTimeout(connectCall, 4000 + Math.random() * 3000);
   }
 }
 $('#acceptBtn').onclick = () => { unlockVideos(); audio(); goFull(); connectCall(); };
-$('#declineBtn').onclick = () => { if (callKind === 'in') setLast(cc, 'missed'); goHome(); };
+$('#declineBtn').onclick = () => { if (callKind === 'in') logCall(cc, 'missed'); goHome(); };
 $('#ringEnd').onclick = () => $('#declineBtn').onclick();
 /* the calling screen's buttons share their state with the in-call ones */
 function syncRing(){
@@ -1681,7 +1845,7 @@ $('#rFlip').onclick = () => { $('#flipBtn').onclick(); };
 
 function connectCall(){
   clearTimeout(missedT); clearTimeout(connectT); stopRing();
-  if (callKind === 'in') setLast(cc, 'in');
+  if (callKind === 'in') logCall(cc, 'in');
   show('call'); inCall = true;
   $('#connecting').classList.remove('gone');
   $('#callTime').textContent = 'Connecting…'; $('#callTime').hidden = false; $('#callLock').hidden = true;
@@ -1695,6 +1859,7 @@ function connectCall(){
     clearInterval(timerT);
     timerT = setInterval(() => { $('#callTime').textContent = fmt((Date.now() - startedAt) / 1000); }, 500);
     $('#callTime').textContent = '0:00';
+    scheduleGlitch();
     // like the real app: "End-to-end encrypted" first, then the call time
     $('#callTime').hidden = true; $('#callLock').hidden = false;
     setTimeout(() => { if (inCall){ $('#callLock').hidden = true; $('#callTime').hidden = false; } }, 4000);
@@ -1702,9 +1867,10 @@ function connectCall(){
 }
 function endCall(){
   if (!inCall) return;
-  inCall = false; clearInterval(timerT);
+  inCall = false; clearInterval(timerT); stopGlitch();
   vids.forEach(v => { v.pause(); v.classList.remove('on'); });
   const dur = startedAt ? (Date.now() - startedAt) / 1000 : 0; startedAt = 0;
+  if (curLog){ curLog.dur = Math.round(dur); saveH(); }
   stopCam();
   $('#endWhat').textContent = dur ? 'Call ended · ' + fmt(dur) : 'Call ended';
   show('ended');
@@ -1712,7 +1878,7 @@ function endCall(){
 }
 $('#endBtn').onclick = endCall;
 function goHome(){
-  clearTimers(); stopRing(); inCall = false; starting = false; startedAt = 0;
+  clearTimers(); stopRing(); inCall = false; starting = false; startedAt = 0; curLog = null;
   vids.forEach(v => { v.pause(); v.classList.remove('on'); });
   stopCam(); releaseWake();
   try { document.fullscreenElement && document.exitFullscreen(); } catch(e){}
@@ -1903,10 +2069,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
       for (const r of orphans){ r.contactId = m.id; await idb('clips', 'readwrite', s => s.put(r)); }
       await safe(() => idb('kv', 'readwrite', s => s.delete('photo')));
     }
-    contacts = rows.map(r => ({id:r.id, name:r.name || '', photo:r.photo || null, photoUrl:r.photo ? URL.createObjectURL(r.photo) : '', added:r.added || 0, last:r.last || null}));
+    contacts = rows.map(r => ({id:r.id, name:r.name || '', photo:r.photo || null, photoUrl:r.photo ? URL.createObjectURL(r.photo) : '', added:r.added || 0, last:r.last || null, start:r.start || ''}));
     allClips = clipRows.filter(r => r.contactId && contacts.some(c => c.id === r.contactId))
       .sort((a, b) => (a.added || 0) - (b.added || 0))
-      .map(r => ({id:r.id, contactId:r.contactId, name:r.name, blob:r.blob, url:URL.createObjectURL(r.blob)}));
+      .map(r => ({id:r.id, contactId:r.contactId, name:r.name, blob:r.blob, tag:r.tag || '', url:URL.createObjectURL(r.blob)}));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     try { const sc = await idb('kv', 'readonly', s => s.get('chats')); if (Array.isArray(sc)){ chats = sc.map(hydrateChat); renderChats(); } } catch(e){}
   } catch(e){
