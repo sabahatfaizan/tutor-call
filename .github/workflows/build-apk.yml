@@ -68,6 +68,8 @@ jobs:
           lines = [
               '<uses-permission android:name="android.permission.CAMERA" />',
               '<uses-permission android:name="android.permission.VIBRATE" />',
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
               '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
               '<uses-feature android:name="android.hardware.camera" android:required="false" />',
               '<uses-feature android:name="android.hardware.camera.front" android:required="false" />',
@@ -82,6 +84,7 @@ jobs:
           PY
           grep -n "uses-permission\|uses-feature\|screenOrientation" android/app/src/main/AndroidManifest.xml
           grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
+          grep -q "android.permission.RECORD_AUDIO" android/app/src/main/AndroidManifest.xml
           grep -q "android.permission.REQUEST_INSTALL_PACKAGES" android/app/src/main/AndroidManifest.xml
           # Capacitor's wrapper already declares the file provider the installer needs; fail early if that ever changes.
           grep -q "fileprovider" android/app/src/main/AndroidManifest.xml

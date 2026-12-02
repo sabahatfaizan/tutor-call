@@ -676,6 +676,14 @@ html.app .menu{top:8px}
       <div><div class="t">Connection glitches</div><div class="d">Now and then the call briefly shows "Poor connection", like a real call.</div></div>
       <button class="switch" id="swGlitch" role="switch" aria-checked="true" aria-label="Connection glitches"></button>
     </div>
+    <div class="setrow">
+      <div><div class="t">Pause when she talks</div><div class="d">The video pauses while the microphone hears someone speaking, then carries on after a moment of quiet. Nothing is recorded.</div></div>
+      <button class="switch" id="swListen" role="switch" aria-checked="true" aria-label="Pause when she talks"></button>
+    </div>
+    <div class="setrow">
+      <div class="t">Microphone sensitivity</div>
+      <select id="sensSel" aria-label="Microphone sensitivity"><option value="low">Low (loud voices only)</option><option value="normal">Normal</option><option value="high">High (quiet voices)</option></select>
+    </div>
     <div class="sep"></div>
     <div class="setrow">
       <div style="flex:1;min-width:0"><div class="t">Back up</div><div class="d" id="bkDesc">Saves all contacts, clips, chats and settings to one file in Downloads.</div></div>
@@ -794,7 +802,7 @@ const ARROW = {out:'<svg class="arrow-out"><use href="#i-out"/></svg>', in:'<svg
 /* ---------- settings (small, kept in localStorage) ---------- */
 let raw = {}; try { raw = JSON.parse(localStorage.getItem('tc-settings') || '{}'); } catch(e){}
 const legacyName = raw.name || '';
-const S = {after: raw.after || 'next', ring: raw.ring || 'on', glitch: raw.glitch !== false, pin: raw.pin || ''};
+const S = {after: raw.after || 'next', ring: raw.ring || 'on', glitch: raw.glitch !== false, listen: raw.listen !== false, sens: raw.sens || 'normal', pin: raw.pin || ''};
 function saveS(){ try { localStorage.setItem('tc-settings', JSON.stringify(S)); } catch(e){} }
 /* call history (small, kept in localStorage): {id, cid, type: out|in|missed, t, dur} newest first */
 let H = []; try { H = JSON.parse(localStorage.getItem('tc-history') || '[]'); if (!Array.isArray(H)) H = []; } catch(e){ H = []; }
@@ -1501,6 +1509,7 @@ function renderSettings(){
   $('#swRing').setAttribute('aria-checked', String(S.ring === 'on'));
   $('#afterSel').value = S.after;
   $('#swGlitch').setAttribute('aria-checked', String(S.glitch));
+  $('#swListen').setAttribute('aria-checked', String(S.listen)); $('#sensSel').value = S.sens;
   $('#hisDesc').textContent = H.length ? plural(H.length, 'call') + ' logged on the Calls tab.' : 'No calls logged yet.';
   $('#pinSet').textContent = S.pin ? 'Change PIN' : 'Set PIN';
   $('#pinOff').hidden = !S.pin;
@@ -1509,6 +1518,8 @@ function renderSettings(){
 }
 $('#swRing').onclick = () => { S.ring = S.ring === 'on' ? 'off' : 'on'; saveS(); renderSettings(); };
 $('#afterSel').onchange = e => { S.after = e.target.value; saveS(); };
+$('#swListen').onclick = () => { S.listen = !S.listen; saveS(); renderSettings(); };
+$('#sensSel').onchange = e => { S.sens = e.target.value; saveS(); };
 $('#swGlitch').onclick = () => { S.glitch = !S.glitch; saveS(); renderSettings(); };
 let hisArm = false, hisT;
 $('#hisClear').onclick = () => {
@@ -1537,7 +1548,7 @@ async function buildBackup(){
     contacts: enc(await idb('contacts', 'readonly', s => s.getAll())),
     clips: enc(await idb('clips', 'readonly', s => s.getAll())),
     kv: enc(await kvAll()),
-    settings: {after: S.after, ring: S.ring, glitch: S.glitch}, history: H};
+    settings: {after: S.after, ring: S.ring, glitch: S.glitch, listen: S.listen, sens: S.sens}, history: H};
   const hb = new TextEncoder().encode(JSON.stringify(head));
   const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, hb.length);
   return new Blob([new TextEncoder().encode('TCBK1'), len, hb, ...parts], {type: 'application/octet-stream'});
@@ -1594,7 +1605,7 @@ $('#rsIn').onchange = async e => {
     for (const r of dec(head.contacts)){ await idb('contacts', 'readwrite', s => s.put(r)); tick(); }
     for (const r of dec(head.clips)){ await idb('clips', 'readwrite', s => s.put(r)); tick(); }
     for (const [k, v] of dec(head.kv)){ await idb('kv', 'readwrite', s => s.put(v, k)); tick(); }
-    if (head.settings){ ['after', 'ring'].forEach(k => { if (head.settings[k]) S[k] = head.settings[k]; }); if (typeof head.settings.glitch === 'boolean') S.glitch = head.settings.glitch; saveS(); }
+    if (head.settings){ ['after', 'ring'].forEach(k => { if (head.settings[k]) S[k] = head.settings[k]; }); if (typeof head.settings.glitch === 'boolean') S.glitch = head.settings.glitch; if (typeof head.settings.listen === 'boolean') S.listen = head.settings.listen; if (head.settings.sens) S.sens = head.settings.sens; saveS(); }
     if (Array.isArray(head.history)){
       const m = new Map(); [...H, ...head.history].forEach(x => x && x.id && m.set(x.id, x));
       H = [...m.values()].sort((a, b) => b.t - a.t); saveH();
@@ -1762,18 +1773,54 @@ vids.forEach(v => v.addEventListener('ended', () => {
 let cc = null, callKind = 'out', pendingT = null, connectT = null, timerT = null, startedAt = 0, missedT = null, endedT = null, clockT = null, starting = false;
 function setLast(c, type){ c.last = {type, t: Date.now()}; saveContact(c); }
 function logCall(c, type){ curLog = {id: uid(), cid: c.id, type, t: Date.now(), dur: 0}; H.unshift(curLog); saveH(); setLast(c, type); }
+/* "Pause when she talks": the microphone only measures loudness (nothing is recorded or kept) */
+let micStream = null, micT = null, micCtxSrc = null, talking = false, glitchOn = false;
+async function startMic(){
+  if (!S.listen || micStream) return;
+  try {
+    const ms = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: false}});
+    const a = audio();
+    if (!a || !inCallOrStarting()){ ms.getTracks().forEach(t => t.stop()); return; }
+    micStream = ms; micCtxSrc = a.createMediaStreamSource(ms);
+    const an = a.createAnalyser(); an.fftSize = 1024; micCtxSrc.connect(an);
+    const buf = new Float32Array(an.fftSize); let floor = 0.01, talkMs = 0, quietMs = 0;
+    micT = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length), k = {low: 4.5, normal: 3, high: 2.2}[S.sens] || 3, thr = Math.max(0.02, floor * k);
+      if (rms > thr){ talkMs += 80; quietMs = 0; } else { quietMs += 80; talkMs = 0; floor = Math.min(0.2, floor * 0.95 + rms * 0.05); }
+      if (!inCall || !startedAt){ talkMs = 0; return; }
+      if (!talking && talkMs >= 240) setTalking(true);
+      else if (talking && quietMs >= 1000) setTalking(false);
+    }, 80);
+  } catch(e){ micStream = null; }
+}
+const inCallOrStarting = () => !!cc && curScreen !== 'home';
+function stopMic(){
+  clearInterval(micT); micT = null;
+  try { micCtxSrc && micCtxSrc.disconnect(); } catch(e){} micCtxSrc = null;
+  if (micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  talking = false;
+}
+function setTalking(on){
+  talking = on;
+  const el = vids[cur];
+  if (on){ el.pause(); }
+  else if (inCall && !glitchOn) el.play().catch(() => {});
+}
 /* occasional "Poor connection" / "Reconnecting…" moments during a call */
 let glT = null, glEnd = null;
-function stopGlitch(){ clearTimeout(glT); clearTimeout(glEnd); const b = $('#qBanner'); b.classList.remove('on', 'spin'); vids.forEach(v => v.classList.remove('glitch')); }
+function stopGlitch(){ glitchOn = false; clearTimeout(glT); clearTimeout(glEnd); const b = $('#qBanner'); b.classList.remove('on', 'spin'); vids.forEach(v => v.classList.remove('glitch')); }
 function scheduleGlitch(){ clearTimeout(glT); if (!S.glitch) return; glT = setTimeout(doGlitch, 25000 + Math.random() * 45000); }
 function doGlitch(){
   if (!inCall || !S.glitch) return;
+  if (talking){ scheduleGlitch(); return; }
+  glitchOn = true;
   const el = vids[cur], hard = Math.random() < 0.3, ms = hard ? 2500 + Math.random() * 2000 : 500 + Math.random() * 900, b = $('#qBanner');
   $('#qTxt').textContent = hard ? 'Reconnecting…' : 'Poor connection'; b.classList.toggle('spin', hard); b.classList.add('on');
   el.pause(); el.classList.add('glitch');
   glEnd = setTimeout(() => {
-    b.classList.remove('on'); el.classList.remove('glitch');
-    if (inCall && el === vids[cur]) el.play().catch(() => {});
+    b.classList.remove('on'); el.classList.remove('glitch'); glitchOn = false;
+    if (inCall && !talking && el === vids[cur]) el.play().catch(() => {});
     setTimeout(() => b.classList.remove('spin'), 300);
     scheduleGlitch();
   }, ms);
@@ -1783,7 +1830,7 @@ function paintCall(){
   $('#ringBg').style.backgroundImage = cc.photoUrl ? `url("${cc.photoUrl}")` : '';
   ['#ringName', '#callName', '#endName'].forEach(s => $(s).textContent = nameOf(cc));
 }
-function clearTimers(){ stopGlitch(); [pendingT, connectT, missedT, endedT].forEach(clearTimeout); clearInterval(timerT); clearInterval(clockT); }
+function clearTimers(){ stopGlitch(); stopMic(); [pendingT, connectT, missedT, endedT].forEach(clearTimeout); clearInterval(timerT); clearInterval(clockT); }
 
 function callNow(c){ if (tab !== 'calls') setTab('calls', true); startCall(c, 'out', 0); }
 function getCallFrom(c, secs){ if (tab !== 'calls') setTab('calls', true); startCall(c, 'in', secs); }
@@ -1798,6 +1845,7 @@ async function startCall(c, kind, delay){
   audio(); stopPreview(); primeTone(kind === 'in' ? 'in' : 'out'); goFull(); keepAwake(); prepareClips(); unlockVideos();
   paintCall();
   await startCam();                       // asks for camera permission now, while you hold the phone
+  startMic();
   starting = false;
   if (delay > 0){
     show('idle');
@@ -1867,7 +1915,7 @@ function connectCall(){
 }
 function endCall(){
   if (!inCall) return;
-  inCall = false; clearInterval(timerT); stopGlitch();
+  inCall = false; clearInterval(timerT); stopGlitch(); stopMic();
   vids.forEach(v => { v.pause(); v.classList.remove('on'); });
   const dur = startedAt ? (Date.now() - startedAt) / 1000 : 0; startedAt = 0;
   if (curLog){ curLog.dur = Math.round(dur); saveH(); }
